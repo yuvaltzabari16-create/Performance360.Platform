@@ -1093,6 +1093,7 @@ const en = {
       generic: "The import failed. Check the file and try again.",
     },
     unmatched: "Not imported, no roster match: {names}",
+    ambiguous: "Not imported, more than one athlete on the roster has this name (add a middle initial or number to one of them): {names}",
     fitted: "Latitude / longitude were fitted to the pitch rectangle, so positions are approximate.",
     formatTitle: "Accepted columns",
     formatSummary: "Summary: athlete, total_distance_m (or km), hsr_distance_m, sprint_distance_m, sprint_count, max_speed_kmh, accel_count, decel_count, player_load, avg_hr, max_hr, minutes.",

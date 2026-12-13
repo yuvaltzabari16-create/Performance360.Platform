@@ -1095,6 +1095,7 @@ const he: Dictionary = {
       generic: "הייבוא נכשל. בדקו את הקובץ ונסו שוב.",
     },
     unmatched: "לא יובאו, אין התאמה בסגל: {names}",
+    ambiguous: "לא יובאו, יש בסגל יותר מספורטאי אחד בשם הזה (הוסיפו לאחד מהם אות אמצעית או מספר): {names}",
     fitted: "קווי רוחב ואורך הותאמו למלבן המגרש, ולכן המיקומים משוערים.",
     formatTitle: "עמודות נתמכות",
     formatSummary: "סיכום: athlete, total_distance_m (או ק״מ), hsr_distance_m, sprint_distance_m, sprint_count, max_speed_kmh, accel_count, decel_count, player_load, avg_hr, max_hr, minutes.",

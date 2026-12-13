@@ -5,7 +5,9 @@ import { requireSection } from "@/lib/auth";
 import { done, fail, oneOf, str, uuid } from "@/lib/forms";
 import { MAX_CSV_BYTES } from "@/lib/gps/constants";
 import { generateSamples } from "@/lib/gps/demo";
-import { nameKey, toRpcRow } from "@/lib/gps/format";
+import { toRpcRow } from "@/lib/gps/format";
+import { rosterMatcher } from "@/lib/gps/roster-match";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { buildHeat, computeMetrics } from "@/lib/gps/metrics";
 import { parseSamples } from "@/lib/gps/samples";
 import { parseSummary } from "@/lib/gps/summary";
@@ -15,12 +17,11 @@ import { canImportGps } from "@/lib/permissions";
 const SOURCES = ["statsports", "catapult", "polar", "other"] as const;
 const KINDS = ["training", "match"] as const;
 
-/** Athletes the caller can work with, keyed by normalised name. */
+/** Athletes the caller can work with, and a name matcher that never guesses between two people with the same name. */
 async function rosterByName(supabase: Awaited<ReturnType<typeof requireSection>>["supabase"]) {
-  const { data } = await supabase.from("athletes").select("id, full_name").eq("status", "active").limit(500);
-  const map = new Map<string, string>();
-  for (const a of data ?? []) map.set(nameKey(a.full_name as string), a.id as string);
-  return { map, athletes: (data ?? []) as { id: string; full_name: string }[] };
+  const { data } = await fetchAll((from, to) => supabase.from("athletes").select("id, full_name").eq("status", "active").order("full_name").order("id").range(from, to));
+  const athletes = data as { id: string; full_name: string }[];
+  return { match: rosterMatcher(athletes), athletes };
 }
 
 function pitchFrom(fd: FormData) {
@@ -48,21 +49,28 @@ export async function importGpsSession(formData: FormData) {
 
   const rows: ReturnType<typeof toRpcRow>[] = [];
   const unmatched: string[] = [];
+  const ambiguous: string[] = [];
   let fitted = false;
-  const { map } = await rosterByName(supabase);
+  const { match } = await rosterByName(supabase);
+  const idFor = (name: string) => {
+    const m = match(name);
+    if (m && "id" in m) return m.id;
+    (m ? ambiguous : unmatched).push(name);
+    return null;
+  };
   try {
     if (type === "samples") {
       const parsed = parseSamples(text, pitch);
       fitted = parsed.warnings.includes("positions_fitted");
       for (const [name, samples] of parsed.players) {
-        const id = map.get(nameKey(name));
-        if (!id) { unmatched.push(name); continue; }
+        const id = idFor(name);
+        if (!id) continue;
         rows.push(toRpcRow(id, computeMetrics(samples), buildHeat(samples, pitch)));
       }
     } else {
       for (const r of parseSummary(text)) {
-        const id = map.get(nameKey(r.name));
-        if (!id) { unmatched.push(r.name); continue; }
+        const id = idFor(r.name);
+        if (!id) continue;
         rows.push(toRpcRow(id, r.metrics, null));
       }
     }
@@ -70,7 +78,7 @@ export async function importGpsSession(formData: FormData) {
     const code = e instanceof Error ? e.message : "";
     fail(back, (te as Record<string, string>)[code] ?? te.generic);
   }
-  if (rows.length === 0) fail(back, te.no_match);
+  if (rows.length === 0) fail(back, ambiguous.length ? t.gps.ambiguous.replace("{names}", ambiguous.slice(0, 8).join(", ")) : te.no_match);
 
   const title = str(formData, "title", 160) ?? (file.name.replace(/\.[^.]+$/, "") || t.gps.importTitle);
   const { data, error } = await supabase.rpc("import_gps_session", {
@@ -85,7 +93,7 @@ export async function importGpsSession(formData: FormData) {
   });
   if (error || !data) fail(back, te.generic);
   revalidatePath("/gps");
-  const notes = [fitted ? t.gps.fitted : null, unmatched.length ? t.gps.unmatched.replace("{names}", unmatched.slice(0, 8).join(", ")) : null].filter(Boolean).join(" ");
+  const notes = [fitted ? t.gps.fitted : null, unmatched.length ? t.gps.unmatched.replace("{names}", unmatched.slice(0, 8).join(", ")) : null, ambiguous.length ? t.gps.ambiguous.replace("{names}", ambiguous.slice(0, 8).join(", ")) : null].filter(Boolean).join(" ");
   done(`/gps/${data}`, `${t.gps.imported}${notes ? " " + notes : ""}`);
 }
 
