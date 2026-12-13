@@ -43,3 +43,4 @@
 | `20261213160000_org_code_links_roster` (audit fix) | **pending: review, then apply** |
 | `20261213170000_staff_see_assigned_programs` (audit fix) | **pending: review, then apply** |
 | `20261213180000_coach_feedback_staff_only` (audit fix) | **pending: review, then apply** |
+| `20261213190000_deactivation_pauses_access` (audit fix) | **pending: review, then apply** |

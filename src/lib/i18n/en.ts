@@ -773,7 +773,7 @@ const en = {
     role: "Role",
     exportData: "Export my data (JSON)",
     deactivate: "Deactivate account",
-    deactivateHelp: "Your code is disabled and your profile is marked inactive. Your data is kept. Contact support to permanently delete your account.",
+    deactivateHelp: "Pauses your account: your code stops working, you no longer see your athletes' data and nothing can be changed. Your data is kept, and you can still download it or delete the account. Contact support to reactivate.",
     deactivateConfirm: "Deactivate your account?",
     deleteTitle: "Delete account permanently",
     deleteHelp: "This erases your sign-in, profile and the data you created. Records a coach keeps about you as their athlete stay with that coach, without your account link. This cannot be undone.",
@@ -820,7 +820,7 @@ const en = {
     autosaving: "Saving…",
     autosaveFailed: "Not saved",
     draftRestored: "Draft restored",
-    deactivated: "This account is deactivated.",
+    deactivated: "This account is deactivated: athletes' data is hidden and nothing can be changed. You can still download your data or delete the account. Contact support to reactivate.",
   },
   legal: {
     footerPrivacy: "Privacy policy",
