@@ -26,9 +26,13 @@ const ABOUT_ME = /\bhow am i\b|\bhow m i\b|\bmy (week|status|summary|numbers|dat
 const TEAM = /\b(who|which (athletes|players)|any(one| athlete| player)|everyone|the team|my team|my squad|squad|our)\b|^מי\b|\sמי\s|אילו (ספורטאים|שחקנים)|מישהו|כל הצוות|הקבוצה|הסגל/;
 const ALERTS = /\b(alerts?|flagged|flags|at risk|attention|needs attention|red flag|concern\w*)\b|התראות|התראה|בסיכון|תשומת לב|מסומנ|דורש/;
 
+// "How do I export my data?" is a how-to question for the knowledge base, not a request to see the data.
+const HOW_TO = /\b(how (do|can|should|to)|where (do|can)|export\w*|download\w*|delete|backup|copy of)\b|איך אפשר|ייצא|ייצוא|יצוא|להוריד|מוריד|הורדת|למחוק|מוחק|מחיקת|גיבוי|עותק/;
+
 /** What data question this is, or null when it is a general question for the knowledge base. */
 export function detectIntent(question: string, isStaff: boolean): Intent | null {
   const q = normalize(question);
+  if (HOW_TO.test(q)) return null;
   const metric = (Object.keys(WORD) as (keyof typeof WORD)[]).find((k) => WORD[k].test(q)) ?? null;
 
   if (isStaff) {

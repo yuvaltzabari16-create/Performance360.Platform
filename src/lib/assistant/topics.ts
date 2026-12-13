@@ -844,7 +844,7 @@ export const TOPICS: Topic[] = [
     id: "howto-export", roles: ALL,
     en: {
       title: "Exporting data",
-      keys: ["export", "download my data", "download data", "csv", "spreadsheet", "excel", "backup my data"],
+      keys: ["export", "export my data", "export data", "download my data", "download data", "copy of my data", "csv", "spreadsheet", "excel", "backup my data"],
       body: [
         "Staff can export CSV files for athletes, tests, injuries, GPS and readiness; each export contains only what your role may already see. Open the file in Excel or Google Sheets.",
         "Anyone can download a full copy of their own data from **Settings,** under privacy and data.",
@@ -852,7 +852,7 @@ export const TOPICS: Topic[] = [
     },
     he: {
       title: "ייצוא נתונים",
-      keys: ["ייצוא", "לייצא", "להוריד את הנתונים", "להוריד נתונים", "csv", "אקסל", "גיבוי נתונים"],
+      keys: ["ייצוא", "ייצא", "לייצא את הנתונים", "מייצאים את הנתונים", "ייצוא הנתונים", "להוריד את הנתונים", "להוריד נתונים", "עותק של הנתונים", "csv", "אקסל", "גיבוי נתונים"],
       body: [
         "הצוות יכול לייצא קובצי CSV של ספורטאים, מבדקים, פציעות, GPS ומוכנות; כל ייצוא כולל רק מה שהתפקיד שלכם כבר רשאי לראות. פותחים את הקובץ באקסל או ב-Google Sheets.",
         "כל אחד יכול להוריד עותק מלא של הנתונים שלו מ**הגדרות,** תחת פרטיות ונתונים.",

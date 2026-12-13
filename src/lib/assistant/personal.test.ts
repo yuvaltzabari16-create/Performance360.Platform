@@ -35,6 +35,15 @@ describe("detectIntent", () => {
     expect(detectIntent("מי בסיכון", true)).toBe("alerts");
     expect(detectIntent("אילו ספורטאים עם עומס גבוה", true)).toBe("workload");
   });
+  it("treats \"how do I export my data\" as a how-to question, not a data lookup", () => {
+    for (const q of ["How do I export my data?", "how can I download my data", "Export my data", "I want a copy of my data", "איך מייצאים את הנתונים שלי?", "איך להוריד את הנתונים שלי", "ייצוא הנתונים שלי"]) {
+      expect(detectIntent(q, false), q).toBeNull();
+    }
+    // Real data questions still are.
+    expect(detectIntent("my data", false)).toBe("summary");
+    expect(detectIntent("מה מצב העומס שלי", false)).toBe("workload");
+    expect(detectIntent("מה המצב שלי", false)).toBe("summary");
+  });
   it("leaves general questions to the knowledge base", () => {
     for (const q of ["What are the limits of acute:chronic workload ratios?", "How can I recover better between a match and the next training?", "How do I explain workload to a player?", "What is HRV?"]) {
       expect(detectIntent(q, true), q).toBeNull();
