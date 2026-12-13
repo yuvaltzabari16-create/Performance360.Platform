@@ -10,8 +10,12 @@ export async function BotGuardFields() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <>
-      {/* Honeypot: off-screen, not focusable, ignored by assistive tech. Humans leave it empty. */}
-      <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+      {/* Honeypot: visually hidden in place, not focusable, ignored by assistive tech. Humans leave it empty.
+          Clipped rather than pushed off-screen: a large negative offset widens the page in right-to-left layouts. */}
+      <div
+        aria-hidden="true"
+        style={{ position: "absolute", width: 1, height: 1, margin: -1, padding: 0, border: 0, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" }}
+      >
         <label>
           Leave this field empty
           <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" defaultValue="" />

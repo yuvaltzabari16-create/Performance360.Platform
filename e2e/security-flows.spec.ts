@@ -124,3 +124,15 @@ test.describe.serial("Security features", () => {
     await expect(alertBox(page)).toContainText("incorrect");
   });
 });
+
+test("the hidden bot trap does not widen the sign-in pages in Hebrew at phone width", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.addCookies([{ name: "p360-locale", value: "he", url: baseURL ?? "http://localhost:3000" }]);
+  const page = await context.newPage();
+  for (const path of ["/login", "/signup"]) {
+    await page.goto(path);
+    const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    expect(scroll, `${path} has no sideways scroll`).toBeLessThanOrEqual(client);
+  }
+  await context.close();
+});
