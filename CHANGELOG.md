@@ -5,6 +5,13 @@ The product has not been released publicly yet, so everything is under *Unreleas
 
 ## Unreleased
 
+### Fixed (external audit, December 2026)
+- **Removed staff lose access**: removing someone from a team now also ends their personal link to every athlete on the team's roster, so they can no longer read athletes they added themselves (or new injuries). Their private clients are unaffected. Migration `20261213100000_removed_staff_access`.
+- **Workout generator, "avoid" wins**: an area named after an avoid word ("avoid the knee", "להימנע מהברך") is left out of every session type, rehab included. Keywords match whole words with Hebrew prefixes ("גבוהה" is not "גב", "משקל" is not "קל"). The preview lists how the request was read before the coach adds it.
+- **Workout generator, medical conditions and age**: a request that names a medical condition (high blood pressure, pregnancy, a heart condition, diabetes, osteoporosis, epilepsy, concussion) is not generated; the coach is told it needs a doctor's clearance. Under-16s get beginner level without barbell or Olympic lifts.
+- **Hebrew sign-in pages** no longer scroll sideways on phones (the bot-trap field was pushed 10,000px off-screen, which widens right-to-left pages).
+- **No false "high load" for new athletes**: the workload ratio waits for 28 days of history instead of 14.
+
 ### Removed
 - **Wearables**: the Wearables page and menu entry, WHOOP connection and mock, Fitbit / WHOOP file import, the daily WHOOP sync, the wearables card on the athlete page, the wearables CSV export, the assistant's recovery questions and the privacy-policy text about them are gone (ADR 0007). GPS import is unchanged. The database tables stay in place, unused, so no stored data is deleted.
 

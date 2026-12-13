@@ -31,3 +31,4 @@
 | `delete_account` (`delete_my_account`) | **pending: run `manual/pending_delete_functions.sql`** |
 | wearables | applied; the feature was removed from the app (ADR 0007) and the tables are unused |
 | `delete_gps_session`, `remove_attachment`, `wearable_erase_data` | **pending: same file** |
+| `20261213100000_removed_staff_access` (audit fix) | **pending: review, then apply** |
