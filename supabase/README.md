@@ -41,3 +41,4 @@
 | `20261213140000_exercise_library_fixes` (audit fix) | **pending: review, then apply** |
 | `20261213150000_profile_email_sync` (audit fix) | **pending: review, then apply** |
 | `20261213160000_org_code_links_roster` (audit fix) | **pending: review, then apply** |
+| `20261213170000_staff_see_assigned_programs` (audit fix) | **pending: review, then apply** |
