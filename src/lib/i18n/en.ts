@@ -553,6 +553,8 @@ const en = {
         errors: {
           empty: "Couldn't build a session from your library for that request. Try describing it differently, or add more exercises.",
           tooShort: "Describe the session in a few words.",
+          medical: "This request mentions {c}. A session for that needs a doctor's clearance and an individual plan, so the generator won't build one. Build it by hand with the clearance details, or ask without the condition if it doesn't apply.",
+          conditions: { hypertension: "high blood pressure", pregnancy: "pregnancy", heart: "a heart condition", diabetes: "diabetes", osteoporosis: "osteoporosis", epilepsy: "epilepsy", concussion: "a concussion" },
         },
       },
       workoutProgress: "{d} of {t} exercises done",

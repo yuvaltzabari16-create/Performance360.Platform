@@ -102,3 +102,33 @@ describe("parseRequest word matching", () => {
     expect(parseRequest("Return to play after a hamstring strain").exclude).toEqual([]);
   });
 });
+
+describe("medical conditions and age", () => {
+  const ask = (text: string, seed = 0) => generateWorkout(text, library, seed);
+
+  it("does not build a session when a medical condition is named", () => {
+    for (const text of ["Strength session for a client with high blood pressure", "אימון כוח למתאמן עם לחץ דם גבוה", "Workout for a pregnant woman, 45 min", "אימון לאישה בהריון", "Session after a concussion"]) {
+      expect(parseRequest(text).conditions.length, text).toBeGreaterThan(0);
+      expect(ask(text), text).toBeNull();
+    }
+    expect(parseRequest("אימון בעצימות גבוהה, 60 דקות").conditions).toEqual([]);
+  });
+
+  it("reads the age and keeps under-16s at beginner level without barbell or Olympic lifts", () => {
+    expect(parseRequest("אימון כוח לבן 14").age).toBe(14);
+    expect(parseRequest("Strength session for a 14-year-old").age).toBe(14);
+    expect(parseRequest("U15 speed session").age).toBe(14);
+    expect(parseRequest("Strength for a 30 year old").youth).toBe(false);
+    const byName = new Map(library.map((l) => [l.name, l]));
+    for (const text of ["אימון כוח לבן 14", "Lower body strength 60 min for a 14 year old"]) {
+      for (const seed of [0, 1, 2]) {
+        for (const e of ask(text, seed)!.blocks.flatMap((b) => b.exercises)) {
+          const lib = byName.get(e.name)!;
+          expect(lib.equipment ?? [], e.name).not.toContain("barbell");
+          expect(lib.category).not.toBe("olympic");
+          expect(lib.difficulty ?? "beginner", e.name).toBe("beginner");
+        }
+      }
+    }
+  });
+});

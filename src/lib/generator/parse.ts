@@ -7,6 +7,7 @@ export const FOCUSES = ["strength", "power", "speed", "plyometrics", "mobility",
 export type Focus = (typeof FOCUSES)[number];
 export type Region = "lower" | "upper" | "full";
 export type Level = "beginner" | "intermediate" | "advanced";
+export type Condition = "hypertension" | "pregnancy" | "heart" | "diabetes" | "osteoporosis" | "epilepsy" | "concussion";
 export type Area = "hamstring" | "quadriceps" | "groin" | "calf" | "ankle" | "knee" | "hip" | "back" | "shoulder";
 
 export interface WorkoutSpec {
@@ -25,7 +26,16 @@ export interface WorkoutSpec {
   /** Match-day proximity or "easy" requests: fewer sets, lower effort. */
   lowFatigue: boolean;
   language: "en" | "he";
+  /** Medical conditions named in the request. Any of them stops generation: the session needs a doctor's clearance. */
+  conditions: Condition[];
+  /** Age read from the request ("14 year old", "בן 14", "U15"), or null. */
+  age: number | null;
+  /** Under 16: beginner level at most, no barbell or Olympic lifts. */
+  youth: boolean;
 }
+
+/** Below this age the generator keeps to beginner level and leaves out barbell and Olympic lifts. */
+export const YOUTH_AGE = 16;
 
 const norm = (s: string) => s.toLowerCase().replace(/[֑-ׇ]/g, "").replace(/\s+/g, " ").trim();
 
@@ -63,6 +73,27 @@ const EQUIPMENT_WORDS: [string, string[]][] = [
   ["medicine ball", ["medicine ball", "med ball", "כדור כוח", "כדור מדיסין"]],
   ["box", ["box", "ארגז", "קופסה"]],
 ];
+
+const CONDITION_WORDS: [Condition, string[]][] = [
+  ["hypertension", ["high blood pressure", "hypertension", "hypertensive", "blood pressure", "לחץ דם גבוה", "יתר לחץ דם", "לחץ דם"]],
+  ["pregnancy", ["pregnant", "pregnancy", "postpartum", "post-partum", "הריון", "היריון", "בהריון", "בהיריון", "הרה", "אחרי לידה"]],
+  ["heart", ["heart condition", "heart disease", "heart problem", "cardiac", "arrhythmia", "מחלת לב", "בעיית לב", "בעיות לב", "הפרעת קצב", "הפרעות קצב"]],
+  ["diabetes", ["diabetes", "diabetic", "סוכרת", "סכרת"]],
+  ["osteoporosis", ["osteoporosis", "אוסטאופורוזיס", "בריחת סידן"]],
+  ["epilepsy", ["epilepsy", "epileptic", "seizure", "אפילפסיה", "פרכוסים"]],
+  ["concussion", ["concussion", "זעזוע מוח"]],
+];
+
+/** "14 year old", "aged 14", "age 14", "בן 14", "בת 14", "גיל 14", "U15" (under 15, so 14). */
+function readAge(text: string): number | null {
+  const m =
+    text.match(/(?:^|[^a-z0-9])(\d{1,2})[\s-]*(?:years?|yrs?|y\/o|yo)(?:[\s-]*old)?(?![a-z])/) ??
+    text.match(/(?:^|[^a-z])(?:aged?|age of)\s*(\d{1,2})(?!\d)/) ??
+    text.match(/(?:^|[^\u0590-\u05ff])(?:ו)?(?:ל|ב)?(?:בן|בת|בני|בנות|גיל|לגיל|בגיל)\s*(\d{1,2})(?!\d)/);
+  if (m) return Number(m[1]);
+  const u = text.match(/(?:^|[^a-z0-9])u[\s-]?(\d{1,2})(?!\d)/);
+  return u ? Number(u[1]) - 1 : null;
+}
 
 const HEBREW = /[\u0590-\u05ff]/;
 const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");
@@ -134,5 +165,13 @@ export function parseRequest(raw: string): WorkoutSpec {
 
   const lowFatigue = focus === "activation" || focus === "rehab" || has(text, ["pre-match", "prematch", "md-1", "md-2", "match day", "לפני משחק", "ערב משחק", "low fatigue", "easy", "light", "taper", "recovery day", "קל", "קלה", "קליל", "עייפות נמוכה", "ירידה בעומס"]);
 
-  return { focus, region, minutes, level, banned, only, avoid, exclude, lowFatigue, language };
+  const conditions = CONDITION_WORDS.filter(([, words]) => has(text, words)).map(([c]) => c);
+  const age = readAge(text);
+  const youth = age !== null && age < YOUTH_AGE;
+  if (youth) {
+    level = "beginner";
+    if (!banned.includes("barbell")) banned.push("barbell");
+  }
+
+  return { focus, region, minutes, level, banned, only, avoid, exclude, lowFatigue, language, conditions, age, youth };
 }

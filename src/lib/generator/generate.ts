@@ -124,10 +124,11 @@ const touches = (e: LibraryExercise, area: Area) => {
 function allowed(e: LibraryExercise, spec: WorkoutSpec, plan: BlockPlan): boolean {
   const level = RANK[(e.difficulty as Level) ?? "intermediate"] ?? 1;
   const gentle = spec.focus === "rehab" || (spec.focus === "activation" && spec.lowFatigue);
-  const cap = plan.section === "warmup" || plan.section === "cooldown" ? 1 : gentle ? Math.min(1, RANK[spec.level]) : RANK[spec.level];
+  const cap = spec.youth ? RANK.beginner : plan.section === "warmup" || plan.section === "cooldown" ? 1 : gentle ? Math.min(1, RANK[spec.level]) : RANK[spec.level];
   if (level > cap) return false;
   const gear = (e.equipment ?? []).map(lc);
   if (gear.some((g) => spec.banned.includes(g))) return false;
+  if (spec.youth && e.category === "olympic") return false;
   if (spec.only && !gear.every((g) => g === "bodyweight" || g === "none" || spec.only!.includes(g))) return false;
   // An area the coach said to avoid is never trained, in any session type.
   if (spec.exclude.some((a) => touches(e, a))) return false;
@@ -151,6 +152,8 @@ export interface GeneratedWorkout {
 
 export function generateWorkout(request: string, library: LibraryExercise[], seed = 0): GeneratedWorkout | null {
   const spec = parseRequest(request);
+  // A named medical condition needs a doctor's clearance and an individual plan: never generate one.
+  if (spec.conditions.length) return null;
   const rand = rng(`${request}|${seed}`);
   const plans = PLANS[spec.focus];
   const total = Math.max(4, Math.min(16, Math.round(spec.minutes / 7)));
@@ -215,6 +218,7 @@ export function understoodLines(spec: WorkoutSpec): string[] {
   const rehabbed = spec.avoid.filter((a) => !spec.exclude.includes(a));
   if (rehabbed.length) lines.push(spec.focus === "rehab" ? (he ? `שיקום של: ${names(rehabbed)}` : `Rehab for: ${names(rehabbed)}`) : (he ? `בלי עומס על: ${names(rehabbed)}` : `No load on: ${names(rehabbed)}`));
   lines.push(he ? `רמה: ${LEVEL_NAMES.he[spec.level]}` : `Level: ${LEVEL_NAMES.en[spec.level]}`);
+  if (spec.youth) lines.push(he ? `גיל ${spec.age}: רמת מתחילים, בלי מוט ובלי הרמות אולימפיות` : `Age ${spec.age}: beginner level, no barbell or Olympic lifts`);
   if (spec.banned.length) lines.push(he ? `בלי ציוד: ${spec.banned.join(", ")}` : `No equipment: ${spec.banned.join(", ")}`);
   if (spec.only) lines.push(spec.only.length ? (he ? `רק ציוד: ${spec.only.join(", ")}` : `Equipment only: ${spec.only.join(", ")}`) : he ? "משקל גוף בלבד" : "Bodyweight only");
   return lines;
