@@ -5,6 +5,7 @@ import { requireProfile } from "@/lib/auth";
 import { EXERCISE_CATEGORIES, type ExerciseCategory, youtubeThumbnail } from "@/lib/catalog";
 import { containsPattern, sanitizeSearchTerm } from "@/lib/security/query";
 import type { Exercise } from "@/lib/types";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const metadata = { title: "Exercise Library" };
 const PAGE_SIZE = 60;
@@ -38,7 +39,7 @@ export default async function ExercisesPage({ searchParams }: { searchParams: Pr
   const { data, count } = await query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   const exercises = (data ?? []) as Pick<Exercise, "id" | "owner_id" | "name" | "category" | "difficulty" | "equipment" | "primary_objective" | "movement_pattern" | "thumbnail_url" | "video_url">[];
   const total = count ?? 0;
-  const { data: patternRows } = await supabase.from("exercises").select("movement_pattern").eq("archived", false).not("movement_pattern", "is", null).limit(5000);
+  const { data: patternRows } = await fetchAll((from, to) => supabase.from("exercises").select("movement_pattern").eq("archived", false).not("movement_pattern", "is", null).order("id").range(from, to));
   const patterns = [...new Set((patternRows ?? []).map((r) => r.movement_pattern as string))].sort();
 
   const qs = (p: number) => {

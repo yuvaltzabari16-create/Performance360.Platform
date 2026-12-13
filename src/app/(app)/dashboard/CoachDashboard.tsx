@@ -10,6 +10,7 @@ import { OpenInjuriesCard, type OpenInjury } from "@/components/injury/OpenInjur
 import { AlertsCard } from "@/components/dashboard/AlertsCard";
 import { staffAlerts } from "@/lib/alerts";
 import { isoDaysAgo } from "./dates";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 // All figures below are counted from the database; nothing is estimated or seeded.
 export async function CoachDashboard({ t }: { t: Dictionary }) {
@@ -24,13 +25,13 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
     supabase.from("workout_completions").select("id", { count: "exact", head: true }).gte("completed_on", isoDaysAgo(7)).neq("status", "skipped"),
     supabase.from("readiness_entries").select("id", { count: "exact", head: true }).eq("entry_date", today),
     supabase.from("test_results").select("id, athlete_id, tested_on, side, trials, test_definitions(name, unit, higher_is_better), athletes(full_name)").order("created_at", { ascending: false }).limit(6),
-    supabase.from("readiness_entries").select("*, athletes(full_name)").gte("entry_date", isoDaysAgo(21)).order("entry_date", { ascending: false }).limit(3000),
+    fetchAll((from, to) => supabase.from("readiness_entries").select("*, athletes(full_name)").gte("entry_date", isoDaysAgo(21)).order("entry_date", { ascending: false }).order("id").range(from, to)),
     supabase.from("injuries").select("id, athlete_id, body_area, stage, injury_date, athletes(full_name)").eq("status", "open").order("injury_date", { ascending: true }).limit(6),
   ]);
 
   // Alerts come from rows the database lets this person read: squad-scoped.
   const { data: loadRows } = await (
-    supabase.from("gps_session_metrics").select("athlete_id, player_load, total_distance_m, gps_sessions!inner(session_date)").gte("gps_sessions.session_date", isoDaysAgo(40)).limit(3000)
+    fetchAll((from, to) => supabase.from("gps_session_metrics").select("athlete_id, player_load, total_distance_m, gps_sessions!inner(session_date)").gte("gps_sessions.session_date", isoDaysAgo(40)).order("id").range(from, to))
   );
   const alerts = staffAlerts(
     ((loadRows ?? []) as unknown as { athlete_id: string; player_load: number | null; total_distance_m: number; gps_sessions: { session_date: string } | { session_date: string }[] }[]).map((r) => ({

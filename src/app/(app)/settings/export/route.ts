@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 // Exports the signed-in user's own data as JSON. Every query runs under RLS as
 // that user; professionals get their own authored content, athletes their record.
@@ -13,12 +14,12 @@ export async function GET() {
     out.athlete_profile = me;
     if (me) {
       const [tests, readiness, completions, notes, messages, rtp] = await Promise.all([
-        supabase.from("test_results").select("*, test_definitions(name, unit)").eq("athlete_id", me.id),
-        supabase.from("readiness_entries").select("*").eq("athlete_id", me.id),
-        supabase.from("workout_completions").select("*, exercise_logs(*)").eq("athlete_id", me.id),
-        supabase.from("athlete_notes").select("body, created_at").eq("athlete_id", me.id),
-        supabase.from("messages").select("*").eq("athlete_id", me.id),
-        supabase.from("rtp_plans").select("*, rtp_phases(*, rtp_phase_exercises(*))").eq("athlete_id", me.id),
+        fetchAll((from, to) => supabase.from("test_results").select("*, test_definitions(name, unit)").eq("athlete_id", me.id).order("id").range(from, to)),
+        fetchAll((from, to) => supabase.from("readiness_entries").select("*").eq("athlete_id", me.id).order("id").range(from, to)),
+        fetchAll((from, to) => supabase.from("workout_completions").select("*, exercise_logs(*)").eq("athlete_id", me.id).order("id").range(from, to)),
+        fetchAll((from, to) => supabase.from("athlete_notes").select("body, created_at").eq("athlete_id", me.id).order("id").range(from, to)),
+        fetchAll((from, to) => supabase.from("messages").select("*").eq("athlete_id", me.id).order("id").range(from, to)),
+        fetchAll((from, to) => supabase.from("rtp_plans").select("*, rtp_phases(*, rtp_phase_exercises(*))").eq("athlete_id", me.id).order("id").range(from, to)),
       ]);
       Object.assign(out, {
         test_results: tests.data, readiness: readiness.data, completed_sessions: completions.data, shared_notes: notes.data,
@@ -27,13 +28,13 @@ export async function GET() {
     }
   } else {
     const [programs, exercises, teams, notes, tests, messages, rtp] = await Promise.all([
-      supabase.from("training_programs").select("*, training_sessions(*, session_exercises(*)), program_phases(*)").eq("coach_id", user.id),
-      supabase.from("exercises").select("*").eq("owner_id", user.id),
-      supabase.from("teams").select("*, team_members(athlete_id)").eq("owner_id", user.id),
-      supabase.from("athlete_notes").select("*").eq("author_id", user.id),
-      supabase.from("test_results").select("*").eq("tester_id", user.id),
-      supabase.from("messages").select("*").eq("sender_id", user.id),
-      supabase.from("rtp_plans").select("*").eq("created_by", user.id),
+      fetchAll((from, to) => supabase.from("training_programs").select("*, training_sessions(*, session_exercises(*)), program_phases(*)").eq("coach_id", user.id).order("id").range(from, to)),
+      fetchAll((from, to) => supabase.from("exercises").select("*").eq("owner_id", user.id).order("id").range(from, to)),
+      fetchAll((from, to) => supabase.from("teams").select("*, team_members(athlete_id)").eq("owner_id", user.id).order("id").range(from, to)),
+      fetchAll((from, to) => supabase.from("athlete_notes").select("*").eq("author_id", user.id).order("id").range(from, to)),
+      fetchAll((from, to) => supabase.from("test_results").select("*").eq("tester_id", user.id).order("id").range(from, to)),
+      fetchAll((from, to) => supabase.from("messages").select("*").eq("sender_id", user.id).order("id").range(from, to)),
+      fetchAll((from, to) => supabase.from("rtp_plans").select("*").eq("created_by", user.id).order("id").range(from, to)),
     ]);
     Object.assign(out, {
       programs: programs.data, exercises: exercises.data, teams: teams.data, notes_authored: notes.data, tests_recorded: tests.data,

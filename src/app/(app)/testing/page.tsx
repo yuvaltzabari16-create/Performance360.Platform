@@ -11,6 +11,7 @@ import { bestTrial, isImprovement, limbDifference, meanTrial, summarizeResults }
 import type { TestDefinition, TestResult } from "@/lib/types";
 import { round } from "@/lib/units";
 import { deleteResult } from "./actions";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const metadata = { title: "Testing" };
 
@@ -86,7 +87,7 @@ export default async function TestingPage({ searchParams }: { searchParams: Prom
 
   const [{ data: athlete }, { data: resultsData }] = await Promise.all([
     supabase.from("athletes").select("id, full_name").eq("id", athleteId).maybeSingle(),
-    supabase.from("test_results").select("*").eq("athlete_id", athleteId).order("tested_on").limit(1000),
+    fetchAll((from, to) => supabase.from("test_results").select("*").eq("athlete_id", athleteId).order("tested_on").order("id").range(from, to)),
   ]);
   const results = (resultsData ?? []) as TestResult[];
   const testIds = [...new Set(results.map((r) => r.test_id))];

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { toCsv } from "@/lib/export/csv";
 import { canAccess, type Section } from "@/lib/permissions";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 // CSV downloads of the data a person can already see. Every query runs under row-level security as the
 // signed-in user, so squad scoping, athlete sharing choices and the director's read-only view all apply.
@@ -42,30 +43,30 @@ export async function GET(_req: Request, { params }: { params: Promise<{ dataset
   let rows: unknown[][] = [];
 
   if (kind === "athletes") {
-    const { data } = await supabase.from("athletes").select("full_name, sport, team_name, position, competitive_level, date_of_birth, height_cm, body_mass_kg, status").order("full_name").limit(5000);
+    const { data } = await fetchAll((from, to) => supabase.from("athletes").select("full_name, sport, team_name, position, competitive_level, date_of_birth, height_cm, body_mass_kg, status").order("full_name").order("id").range(from, to));
     headers = ["name", "sport", "team", "position", "level", "date_of_birth", "height_cm", "body_mass_kg", "status"];
     rows = ((data ?? []) as Row[]).map((a) => [a.full_name, a.sport, a.team_name, a.position, a.competitive_level, a.date_of_birth, a.height_cm, a.body_mass_kg, a.status]);
   } else if (kind === "tests") {
-    const { data } = await supabase.from("test_results").select("athlete_id, tested_on, side, trials, data_quality, is_baseline, test_definitions(name, unit)").order("tested_on", { ascending: false }).limit(10000);
+    const { data } = await fetchAll((from, to) => supabase.from("test_results").select("athlete_id, tested_on, side, trials, data_quality, is_baseline, test_definitions(name, unit)").order("tested_on", { ascending: false }).order("id").range(from, to));
     const list = (data ?? []) as unknown as Row[];
     const name = await nameFor(list.map((r) => r.athlete_id as string));
     headers = ["athlete", "date", "test", "unit", "side", "trials", "data_quality", "baseline"];
     rows = list.map((r) => { const d = one(r.test_definitions as { name: string; unit: string } | { name: string; unit: string }[] | null); return [name(r.athlete_id as string), r.tested_on, d?.name, d?.unit, r.side, r.trials, r.data_quality, r.is_baseline]; });
   } else if (kind === "injuries") {
-    const { data } = await supabase.from("injuries").select("athlete_id, body_area, side, kind, severity, mechanism, injury_date, stage, status, expected_return, resolved_on").order("injury_date", { ascending: false }).limit(10000);
+    const { data } = await fetchAll((from, to) => supabase.from("injuries").select("athlete_id, body_area, side, kind, severity, mechanism, injury_date, stage, status, expected_return, resolved_on").order("injury_date", { ascending: false }).order("id").range(from, to));
     const list = (data ?? []) as Row[];
     const name = await nameFor(list.map((r) => r.athlete_id as string));
     headers = ["athlete", "body_area", "side", "type", "severity", "mechanism", "injury_date", "stage", "status", "expected_return", "resolved_on"];
     rows = list.map((r) => [name(r.athlete_id as string), r.body_area, r.side, r.kind, r.severity, r.mechanism, r.injury_date, r.stage, r.status, r.expected_return, r.resolved_on]);
   } else if (kind === "gps") {
-    const { data } = await supabase.from("gps_session_metrics").select("athlete_id, minutes, total_distance_m, hsr_distance_m, sprint_distance_m, sprint_count, max_speed_kmh, accel_count, decel_count, player_load, avg_hr, max_hr, gps_sessions!inner(title, kind, session_date)").order("session_id").limit(20000);
+    const { data } = await fetchAll((from, to) => supabase.from("gps_session_metrics").select("athlete_id, minutes, total_distance_m, hsr_distance_m, sprint_distance_m, sprint_count, max_speed_kmh, accel_count, decel_count, player_load, avg_hr, max_hr, gps_sessions!inner(title, kind, session_date)").order("session_id").order("id").range(from, to));
     const list = (data ?? []) as unknown as Row[];
     const name = await nameFor(list.map((r) => r.athlete_id as string));
     headers = ["date", "session", "kind", "athlete", "minutes", "distance_m", "high_speed_m", "sprint_m", "sprints", "top_speed_kmh", "accels", "decels", "load", "avg_hr", "max_hr"];
     rows = list.map((r) => { const s = one(r.gps_sessions as { title: string; kind: string; session_date: string } | { title: string; kind: string; session_date: string }[] | null); return [s?.session_date, s?.title, s?.kind, name(r.athlete_id as string), r.minutes, r.total_distance_m, r.hsr_distance_m, r.sprint_distance_m, r.sprint_count, r.max_speed_kmh, r.accel_count, r.decel_count, r.player_load, r.avg_hr, r.max_hr]; });
     rows.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
   } else if (kind === "readiness") {
-    const { data } = await supabase.from("readiness_entries").select("athlete_id, entry_date, sleep_hours, sleep_quality, fatigue, soreness, stress, mood, motivation, pain_reported").order("entry_date", { ascending: false }).limit(20000);
+    const { data } = await fetchAll((from, to) => supabase.from("readiness_entries").select("athlete_id, entry_date, sleep_hours, sleep_quality, fatigue, soreness, stress, mood, motivation, pain_reported").order("entry_date", { ascending: false }).order("id").range(from, to));
     const list = (data ?? []) as Row[];
     const name = await nameFor(list.map((r) => r.athlete_id as string));
     headers = ["athlete", "date", "sleep_hours", "sleep_quality", "fatigue", "soreness", "stress", "mood", "motivation", "pain_reported"];

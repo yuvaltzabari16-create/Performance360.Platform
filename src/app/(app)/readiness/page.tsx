@@ -9,6 +9,7 @@ import { readinessFlag, wellnessIndex } from "@/lib/metrics";
 import type { ReadinessEntry } from "@/lib/types";
 import { round } from "@/lib/units";
 import { submitReadiness } from "./actions";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const metadata = { title: "Readiness" };
 
@@ -107,7 +108,7 @@ async function CoachReadiness({ sp, t }: { sp: Record<string, string | undefined
   const since = new Date(new Date(date + "T00:00:00Z").getTime() - 21 * 86400000).toISOString().slice(0, 10);
   const [{ data: athletes }, { data: entriesData }] = await Promise.all([
     supabase.from("athletes").select("id, full_name, sport, team_name").eq("status", "active").order("full_name").limit(500),
-    supabase.from("readiness_entries").select("*").gte("entry_date", since).lte("entry_date", date).order("entry_date", { ascending: false }).limit(5000),
+    fetchAll((from, to) => supabase.from("readiness_entries").select("*").gte("entry_date", since).lte("entry_date", date).order("entry_date", { ascending: false }).order("id").range(from, to)),
   ]);
   const entries = (entriesData ?? []) as ReadinessEntry[];
   const byAthlete = new Map<string, ReadinessEntry[]>();

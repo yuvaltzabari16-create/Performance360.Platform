@@ -5,6 +5,7 @@ import { ageFromDob } from "@/lib/metrics";
 import { containsPattern, sanitizeSearchTerm } from "@/lib/security/query";
 import { missingGuardianConsent } from "@/lib/minors";
 import type { Athlete } from "@/lib/types";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const metadata = { title: "Athletes" };
 
@@ -37,7 +38,7 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
   const athletes = (data ?? []) as Athlete[];
 
   // Facet values for filters, from the coach's own accessible records.
-  const { data: facets } = await supabase.from("athletes").select("sport, team_name").eq("status", status).limit(1000);
+  const { data: facets } = await fetchAll((from, to) => supabase.from("athletes").select("sport, team_name").eq("status", status).order("id").range(from, to));
   const sports = [...new Set((facets ?? []).map((f) => f.sport).filter(Boolean))].sort() as string[];
   const teams = [...new Set((facets ?? []).map((f) => f.team_name).filter(Boolean))].sort() as string[];
   const total = count ?? 0;

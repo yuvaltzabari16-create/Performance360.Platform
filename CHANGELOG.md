@@ -13,6 +13,7 @@ The product has not been released publicly yet, so everything is under *Unreleas
 - **Workout generator, "avoid" wins**: an area named after an avoid word ("avoid the knee", "להימנע מהברך") is left out of every session type, rehab included. Keywords match whole words with Hebrew prefixes ("גבוהה" is not "גב", "משקל" is not "קל"). The preview lists how the request was read before the coach adds it.
 - **Workout generator, medical conditions and age**: a request that names a medical condition (high blood pressure, pregnancy, a heart condition, diabetes, osteoporosis, epilepsy, concussion) is not generated; the coach is told it needs a doctor's clearance. Under-16s get beginner level without barbell or Olympic lifts.
 - **Hebrew sign-in pages** no longer scroll sideways on phones (the bot-trap field was pushed 10,000px off-screen, which widens right-to-left pages).
+- **Large groups: every row is counted**: the API returns at most 1,000 rows per request, so in a large group the dashboard, calendar, readiness, testing, assistant and CSV/JSON exports silently stopped at 1,000. They now read page by page (1,000 at a time, in a stable order) until the end.
 - **No false "high load" for new athletes**: the workload ratio waits for 28 days of history instead of 14.
 
 ### Removed

@@ -9,6 +9,7 @@ import { FIELD_KEYS, parseField, type ExercisePatch, type FieldKey } from "@/lib
 import { SESSION_SECTIONS } from "@/lib/catalog";
 import { isUuid } from "@/lib/forms";
 import type { BuilderResult } from "./builder-actions";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 // Server actions behind the workout generator: generate a preview, then apply what the coach accepts.
 
@@ -24,7 +25,7 @@ export async function generateWorkoutPreview(input: { prompt: string; seed?: num
   const { conditions } = parseRequest(prompt);
   if (conditions.length) return { ok: false, error: errors.medical.replace("{c}", conditions.map((c) => errors.conditions[c]).join(", ")) };
 
-  const { data } = await supabase.from("exercises").select("id, name, category, movement_pattern, primary_muscles, equipment, difficulty").eq("archived", false).order("name").limit(1000);
+  const { data } = await fetchAll((from, to) => supabase.from("exercises").select("id, name, category, movement_pattern, primary_muscles, equipment, difficulty").eq("archived", false).order("name").order("id").range(from, to));
   const library = (data ?? []) as LibraryExercise[];
   if (library.length === 0) return { ok: false, error: errors.empty };
 
