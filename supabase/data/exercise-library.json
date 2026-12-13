@@ -936,7 +936,7 @@
    "glutes"
   ],
   "equipment": [
-   "bodyweight"
+   "barbell"
   ],
   "difficulty": "advanced",
   "video_url": "https://www.youtube.com/watch?v=Nr45jEcvKZI",
@@ -1317,7 +1317,8 @@
    "glutes"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell",
+   "bench"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=IwrJHxrkRjI",
@@ -2033,7 +2034,8 @@
    "calves"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell",
+   "box"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=eD1kh9WDNqs",
@@ -2168,7 +2170,8 @@
    "calves"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell",
+   "box"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=HrD9me9ui5s",
@@ -2191,7 +2194,7 @@
   "equipment": [
    "bodyweight"
   ],
-  "difficulty": "intermediate",
+  "difficulty": "beginner",
   "video_url": "https://www.youtube.com/watch?v=Fe8_xhN1CWE",
   "source": null,
   "tags": [
@@ -2212,7 +2215,7 @@
   "equipment": [
    "bodyweight"
   ],
-  "difficulty": "intermediate",
+  "difficulty": "beginner",
   "video_url": "https://www.youtube.com/watch?v=8f2pN2KW0bM",
   "source": null,
   "tags": [
@@ -2359,7 +2362,7 @@
   "equipment": [
    "box"
   ],
-  "difficulty": "intermediate",
+  "difficulty": "beginner",
   "video_url": "https://www.youtube.com/watch?v=QN8aAKRhyQI",
   "source": null,
   "tags": [
@@ -2443,7 +2446,7 @@
   "equipment": [
    "bodyweight"
   ],
-  "difficulty": "intermediate",
+  "difficulty": "beginner",
   "video_url": "https://www.youtube.com/watch?v=09yR5a4u-6A",
   "source": null,
   "tags": [
@@ -2464,7 +2467,7 @@
   "equipment": [
    "bodyweight"
   ],
-  "difficulty": "intermediate",
+  "difficulty": "beginner",
   "video_url": "https://www.youtube.com/watch?v=OOG5peEdHyw",
   "source": null,
   "tags": [
@@ -2504,7 +2507,7 @@
    "glutes"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=6ETN-gaUOKA",
@@ -2525,7 +2528,7 @@
    "glutes"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=-BqKZIv_4Rs",
@@ -3460,7 +3463,7 @@
    "triceps"
   ],
   "equipment": [
-   "bodyweight"
+   "weight plate"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=ljYSjoKSJHg",
@@ -3663,7 +3666,8 @@
    "lats"
   ],
   "equipment": [
-   "bodyweight"
+   "smith machine",
+   "box"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=NeaONUgPfWk",
@@ -4386,10 +4390,9 @@
  {
   "name": "DB Fly",
   "category": "strength",
-  "movement_pattern": "Shoulder / rotator cuff",
+  "movement_pattern": "Horizontal push",
   "primary_muscles": [
-   "shoulders",
-   "rotator cuff"
+   "chest"
   ],
   "equipment": [
    "dumbbell"
@@ -4406,10 +4409,9 @@
  {
   "name": "Incline DB Fly",
   "category": "strength",
-  "movement_pattern": "Shoulder / rotator cuff",
+  "movement_pattern": "Horizontal push",
   "primary_muscles": [
-   "shoulders",
-   "rotator cuff"
+   "chest"
   ],
   "equipment": [
    "dumbbell"
@@ -4426,10 +4428,9 @@
  {
   "name": "Machine Flys",
   "category": "strength",
-  "movement_pattern": "Shoulder / rotator cuff",
+  "movement_pattern": "Horizontal push",
   "primary_muscles": [
-   "shoulders",
-   "rotator cuff"
+   "chest"
   ],
   "equipment": [
    "machine"
@@ -5071,7 +5072,7 @@
    "rotator cuff"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=4NsijLSJdFg",
@@ -5091,7 +5092,7 @@
    "rotator cuff"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=mrtJi8JWqrs",
@@ -5131,7 +5132,7 @@
    "rotator cuff"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=WGnq0qEzSHo",
@@ -6054,7 +6055,7 @@
    "abdominals"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=-9CN2Q8O6XA",
@@ -6282,7 +6283,8 @@
    "abdominals"
   ],
   "equipment": [
-   "bodyweight"
+   "dumbbell",
+   "bench"
   ],
   "difficulty": "intermediate",
   "video_url": "https://www.youtube.com/watch?v=PhvG-BQgnBU",
@@ -6844,5 +6846,240 @@
    "other stuff"
   ],
   "thumbnail_url": "https://i.ytimg.com/vi/U5HVJZiwIqc/hqdefault.jpg"
+ },
+ {
+  "name": "Easy Jog",
+  "category": "warmup",
+  "movement_pattern": "General warm-up",
+  "primary_muscles": [
+   "full body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "Jumping Jacks",
+  "category": "warmup",
+  "movement_pattern": "Jump / hop",
+  "primary_muscles": [
+   "full body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "A-Skip",
+  "category": "warmup",
+  "movement_pattern": "Jump / hop",
+  "primary_muscles": [
+   "lower body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "High Knees",
+  "category": "warmup",
+  "movement_pattern": "Jump / hop",
+  "primary_muscles": [
+   "lower body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "Butt Kicks",
+  "category": "warmup",
+  "movement_pattern": "General warm-up",
+  "primary_muscles": [
+   "lower body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "Leg Swings (Front to Back)",
+  "category": "warmup",
+  "movement_pattern": "General warm-up",
+  "primary_muscles": [
+   "lower body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "Leg Swings (Side to Side)",
+  "category": "warmup",
+  "movement_pattern": "Hip adduction",
+  "primary_muscles": [
+   "lower body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "Walking Lunge with Reach",
+  "category": "warmup",
+  "movement_pattern": "Squat / lunge",
+  "primary_muscles": [
+   "lower body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "Inchworm",
+  "category": "warmup",
+  "movement_pattern": "General warm-up",
+  "primary_muscles": [
+   "full body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "World's Greatest Stretch",
+  "category": "warmup",
+  "movement_pattern": "General warm-up",
+  "primary_muscles": [
+   "full body"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "Arm Circles",
+  "category": "warmup",
+  "movement_pattern": "Shoulder / rotator cuff",
+  "primary_muscles": [
+   "shoulders"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "Band Pull-Apart",
+  "category": "warmup",
+  "movement_pattern": "Horizontal pull",
+  "primary_muscles": [
+   "upper back",
+   "shoulders"
+  ],
+  "equipment": [
+   "band"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
+ },
+ {
+  "name": "Thoracic Rotation on All Fours",
+  "category": "warmup",
+  "movement_pattern": "Rotation",
+  "primary_muscles": [
+   "upper back"
+  ],
+  "equipment": [
+   "bodyweight"
+  ],
+  "difficulty": "beginner",
+  "video_url": null,
+  "source": null,
+  "tags": [
+   "warm-up"
+  ],
+  "thumbnail_url": null
  }
 ]

@@ -53,6 +53,68 @@ describe("generateWorkout", () => {
     const nb = ask("Lower body strength, no barbell")!;
     for (const b of nb.blocks) for (const e of b.exercises) expect(names.get(e.name)!.equipment ?? []).not.toContain("barbell");
   });
+  describe("content checks from the external audit", () => {
+    const byName = new Map(library.map((l) => [l.name, l]));
+    const UPPER_ONLY = ["neck", "elbow", "forearm", "biceps", "triceps", "shoulders", "shoulder", "rotator cuff", "chest", "lats", "upper back"];
+    it("a leg session warms up the legs (or the whole body), never the neck or elbows", () => {
+      for (const text of ["Lower body strength 60 min", "אימון רגליים 45 דקות", "Leg day 60 minutes"]) {
+        for (const seed of [0, 1, 2, 3]) {
+          const g = generateWorkout(text, library, seed)!;
+          const warm = g.blocks.find((b) => b.section === "warmup");
+          expect(warm, text).toBeTruthy();
+          for (const e of warm!.exercises) {
+            const muscles = byName.get(e.name)!.primary_muscles ?? [];
+            expect(muscles.length && muscles.every((m) => UPPER_ONLY.includes(m)), `${text}: ${e.name}`).toBeFalsy();
+          }
+        }
+      }
+    });
+    it("the library has general warm-up exercises", () => {
+      expect(library.filter((e) => e.category === "warmup").length).toBeGreaterThanOrEqual(8);
+    });
+    it("shoulder rehab has no post-op knee exercises", () => {
+      for (const text of ["Shoulder rehab session", "שיקום כתף", "Return to play after a shoulder injury"]) {
+        for (const seed of [0, 1, 2, 3]) {
+          const g = generateWorkout(text, library, seed)!;
+          for (const b of g.blocks) for (const e of b.exercises) expect(byName.get(e.name)!.movement_pattern ?? "", `${text}: ${e.name}`).not.toMatch(/knee/i);
+        }
+      }
+    });
+    it("a beginner jump session has jumps", () => {
+      for (const text of ["Plyometrics for beginners, 30 minutes", "אימון קפיצות למתחילים"]) {
+        const g = generateWorkout(text, library)!;
+        expect(g.blocks.find((b) => b.section === "plyometrics")?.exercises.length, text).toBeGreaterThan(0);
+      }
+    });
+    it("says so when a planned part has no fitting exercise", () => {
+      const noBeginnerJumps = library.filter((e) => !(e.category === "plyometrics" && e.difficulty === "beginner"));
+      const en = generateWorkout("Plyometrics for beginners, 30 minutes", noBeginnerJumps)!;
+      expect(en.blocks.map((b) => b.section)).not.toContain("plyometrics");
+      expect(en.understood.join(" ")).toMatch(/No jumps \(plyometrics\) exercise/);
+      const he = generateWorkout("אימון קפיצות למתחילים", noBeginnerJumps)!;
+      expect(he.understood.join(" ")).toMatch(/אין בספרייה תרגיל קפיצות/);
+    });
+    it("a no-equipment session has no weighted or barbell exercises", () => {
+      for (const name of ["Conventional Deadlifts", "Weighted Push-Ups", "Weighted Countermovement Jump", "Single Leg Weighted Hip Thrust"]) {
+        expect(byName.get(name)!.equipment, name).not.toEqual(["bodyweight"]);
+      }
+      for (const text of ["Full body strength, no equipment, 60 min", "אימון כוח בלי ציוד"]) {
+        for (const seed of [0, 1, 2]) {
+          const g = generateWorkout(text, library, seed)!;
+          for (const b of g.blocks) for (const e of b.exercises) {
+            const gear = byName.get(e.name)!.equipment ?? [];
+            expect(gear.every((x) => x === "bodyweight" || x === "none"), `${text}: ${e.name}`).toBe(true);
+          }
+        }
+      }
+    });
+    it("chest flys are chest exercises, not shoulder", () => {
+      for (const name of ["DB Fly", "Incline DB Fly", "Machine Flys"]) {
+        expect(byName.get(name)!.primary_muscles).toContain("chest");
+        expect(byName.get(name)!.movement_pattern).not.toMatch(/shoulder/i);
+      }
+    });
+  });
   it("keeps jumps and sprints out of a return-to-play session", () => {
     const g = ask("Return-to-play after a knee injury")!;
     expect(g.blocks.map((b) => b.section)).not.toContain("plyometrics");

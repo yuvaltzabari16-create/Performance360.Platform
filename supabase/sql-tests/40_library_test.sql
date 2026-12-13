@@ -1,6 +1,6 @@
 -- Exercise library migration: coach list with a video per exercise (runs on a fresh database).
-select tests.check((select count(*) from public.exercises where owner_id is null and not archived) = 347, '347 exercises from the coach list are active');
-select tests.check((select count(*) from public.exercises where owner_id is null and not archived and (video_url is null or video_url !~ '^https://')) = 0, 'every active system exercise has an https video link');
+select tests.check((select count(*) from public.exercises where owner_id is null and not archived and category <> 'warmup') = 347, '347 exercises from the coach list are active');
+select tests.check((select count(*) from public.exercises where owner_id is null and not archived and category <> 'warmup' and (video_url is null or video_url !~ '^https://')) = 0, 'every exercise from the coach list has an https video link (general warm-ups have none yet)');
 select tests.check((select count(*) from public.exercises where owner_id is null and not archived and video_url like 'https://www.youtube.com/%' and thumbnail_url is null) = 0, 'YouTube videos have a thumbnail');
 select tests.check((select count(*) from public.exercises where owner_id is null and archived) = 37, 'older built-in exercises that are not on the list are archived, not deleted');
 select tests.check((select count(*) from public.exercises where owner_id is null and archived and video_url is not null) = 0, 'archived exercises carry no list data');
