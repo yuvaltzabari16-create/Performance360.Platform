@@ -68,4 +68,37 @@ describe("generateWorkout", () => {
     expect(ask("אימון כוח 60 דקות")!.title).toContain("אימון כוח");
     expect(ask("Strength 60 min")!.title).toContain("Strength session");
   });
+  it("never trains an area the coach said to avoid, even after an injury", () => {
+    const byName = new Map(library.map((l) => [l.name, l]));
+    const kneeLoad = (name: string) => {
+      const e = byName.get(name)!;
+      const pattern = (e.movement_pattern ?? "").toLowerCase();
+      return (e.primary_muscles ?? []).includes("knee") || ["squat", "lunge", "jump", "knee"].some((p) => pattern.includes(p));
+    };
+    for (const text of ["אימון רגליים אחרי פציעה, להימנע מהברך", "Leg session after an injury, avoid the knee", "Lower body strength 45 min without loading the knees"]) {
+      for (const seed of [0, 1, 2]) {
+        const g = ask(text, seed);
+        const names = (g?.blocks ?? []).flatMap((b) => b.exercises.map((e) => e.name));
+        expect(names.filter(kneeLoad), `${text} (seed ${seed})`).toEqual([]);
+      }
+    }
+  });
+  it("tells the coach what it understood", () => {
+    expect(ask("אימון רגליים אחרי פציעה, להימנע מהברך")!.understood[0]).toBe("נמנע לגמרי מ: ברך");
+    expect(ask("Lower body strength, no barbell")!.understood).toContain("No equipment: barbell");
+  });
+});
+
+describe("parseRequest word matching", () => {
+  it("matches whole words, not fragments", () => {
+    expect(parseRequest("אימון בעצימות גבוהה ללא ציוד").avoid).not.toContain("back");
+    expect(parseRequest("אימון כוח עם משקל חופשי").lowFatigue).toBe(false);
+    expect(parseRequest("אימון קל לפני משחק").lowFatigue).toBe(true);
+    expect(parseRequest("Lower body session, give feedback after").avoid).not.toContain("back");
+  });
+  it("reads avoid phrases with Hebrew prefixes", () => {
+    expect(parseRequest("אימון רגליים ולהימנע מהברך").exclude).toEqual(["knee"]);
+    expect(parseRequest("אימון בלי עומס על הכתפיים").exclude).toEqual(["shoulder"]);
+    expect(parseRequest("Return to play after a hamstring strain").exclude).toEqual([]);
+  });
 });

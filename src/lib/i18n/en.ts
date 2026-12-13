@@ -546,6 +546,7 @@ const en = {
         generating: "Building your workout…",
         previewTitle: "Generated workout preview",
         matched: "{t} exercises from your library",
+        understood: "How the request was read. Check it before adding:",
         apply: "Add to this session",
         applied: "Added to the session.",
         disclaimer: "Automatic draft built from your library by fixed rules: review every exercise before assigning. Not medical advice.",
