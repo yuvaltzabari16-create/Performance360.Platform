@@ -37,3 +37,4 @@
 | `20261213100000_removed_staff_access` (audit fix) | **pending: review, then apply** |
 | `20261213110000_guardian_consent_staff_only` (audit fix) | **pending: review, then apply** |
 | `20261213120000_mfa_in_database` (audit fix) | **pending: review, then apply; test a sign-in with two-step verification right after** |
+| `20261213130000_keep_logged_training` (audit fix) | **pending: review, then apply** |

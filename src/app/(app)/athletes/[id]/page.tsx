@@ -34,7 +34,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const [rels, assignments, completions, results, readiness, notes, dupes] = await Promise.all([
     supabase.from("coach_athlete_relationships").select("id, coach_id, kind, status, started_at").eq("athlete_id", id).eq("status", "active"),
     supabase.from("program_assignments").select("id, start_date, status, training_programs(id, title, num_weeks)").eq("athlete_id", id).eq("status", "active"),
-    supabase.from("workout_completions").select("id, completed_on, status, session_rpe, duration_min, training_sessions(title)").eq("athlete_id", id).order("completed_on", { ascending: false }).limit(8),
+    supabase.from("workout_completions").select("id, session_title, completed_on, status, session_rpe, duration_min, training_sessions(title)").eq("athlete_id", id).order("completed_on", { ascending: false }).limit(8),
     supabase.from("test_results").select("id, test_id, tested_on, side, trials, method").eq("athlete_id", id).order("tested_on", { ascending: false }).limit(200),
     supabase.from("readiness_entries").select("*").eq("athlete_id", id).order("entry_date", { ascending: false }).limit(28),
     supabase.from("athlete_notes").select("id, body, shared_with_athlete, created_at, author_id").eq("athlete_id", id).order("created_at", { ascending: false }).limit(30),
@@ -204,7 +204,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   return (
                     <li key={c.id} className="flex items-center justify-between py-2.5">
                       <div>
-                        <div className="font-medium">{session?.title ?? "—"}</div>
+                        <div className="font-medium">{session?.title ?? c.session_title ?? "—"}</div>
                         <div className="text-xs text-muted">{c.completed_on}</div>
                       </div>
                       <div className="flex items-center gap-2">
