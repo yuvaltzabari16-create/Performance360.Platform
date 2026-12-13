@@ -38,7 +38,7 @@ Nothing here needs code changes.
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | recommended | Cloudflare Turnstile on public forms |
 | `BOT_GUARD_SECRET` | recommended | Random string; signs the form time-trap token |
 | `PAYMENT_PLANS`, `PAYMENT_ALLOWED_HOSTS` | when selling | Hosted checkout only; see `.env.example` and section 2c |
-| `BILLING_REQUIRED` | when selling | `1` closes the app for a team whose trial and subscription have ended (billing, settings and data export stay open) |
+| `BILLING_REQUIRED` | when selling | `1` closes the app for a team whose trial and subscription have ended (billing, settings and data export stay open). Also run `insert into public.app_settings (key, value) values ('billing_required', 'on');` once in the Supabase SQL editor, so the database itself refuses changes from such a team (reading stays open for the export) |
 | `STRIPE_WEBHOOK_SECRET` + `SUPABASE_SERVICE_ROLE_KEY` | when selling | Lets Stripe tell the app who paid (section 2c). Without them the webhook answers 404 |
 | `BILLING_PORTAL_URL` | optional | Stripe customer portal link for "Manage subscription" |
 | `NEXT_PUBLIC_EMAIL_CODE_LOGIN` | for sign-in by email code | `1` shows "Email me a sign-in code" (after step 2b below). `NEXT_PUBLIC_PASSWORD_LOGIN=0` hides the email and password form |

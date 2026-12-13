@@ -3,6 +3,7 @@ import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { requireProfile } from "@/lib/auth";
 import { billingRequired, describeBilling, getOrgBilling } from "@/lib/billing/state";
 import { configuredPlans, withCheckoutContext } from "@/lib/payments/config";
+import { checkoutReference } from "@/lib/billing/stripe";
 
 export const metadata = { title: "Billing" };
 
@@ -50,7 +51,7 @@ export default async function BillingPage() {
             <li key={p.id}>
               <Card title={<bdi>{p.name}</bdi>}>
                 {p.description && <p className="mb-4 text-sm text-ink-soft"><bdi>{p.description}</bdi></p>}
-                <PayButton href={withCheckoutContext(p.checkoutUrl, { orgId: org?.org_id, email: user.email })} label={b.pay} hint={b.leaving} />
+                <PayButton href={withCheckoutContext(p.checkoutUrl, { orgId: org ? checkoutReference(org.org_id, process.env.STRIPE_WEBHOOK_SECRET) : null, email: user.email })} label={b.pay} hint={b.leaving} />
               </Card>
             </li>
           ))}

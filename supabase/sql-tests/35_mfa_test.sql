@@ -41,12 +41,12 @@ set request.jwt.claim.sub = :mplain;
 select tests.check((select count(*) from public.athletes where id = :mathl2) = 1, 'accounts without a second factor work as before');
 reset role;
 
--- Every table with row level security is covered, except the ones the sign-in flow needs.
--- A new table must get the same policy (see supabase/README.md).
+-- Every table with row level security is covered, except the ones the sign-in flow needs, and app_settings,
+-- which signed-in people cannot reach at all (no grants). A new table must get the same policy (see supabase/README.md).
 select tests.check(not exists (
   select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
-    and c.relname <> all (array['profiles', 'organization_members', 'test_definitions', 'exercises'])
+    and c.relname <> all (array['profiles', 'organization_members', 'test_definitions', 'exercises', 'app_settings'])
     and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
                     and p.policyname = 'mfa_required' and p.permissive = 'RESTRICTIVE')
 ), 'every protected table has the restrictive mfa_required policy');
