@@ -18,10 +18,11 @@ export default async function Landing() {
     [t.landing.f4, t.landing.f4d],
   ];
   return (
-    <div className="min-h-dvh">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+    <div className="min-h-dvh overflow-x-clip">
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-5 sm:px-6">
         <Logo className="text-lg text-ink" />
-        <div className="flex items-center gap-2">
+        {/* On phones the controls wrap under the logo instead of running off the screen. */}
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
           <ThemeSwitch current={theme} labels={{ system: t.settings.themeNames.system, light: t.settings.themeNames.light, dark: t.settings.themeNames.dark }} next="/" />
           <LanguageSwitch locale={locale} next="/" className="text-ink-soft" />
           <ButtonLink href="/login" variant="ghost">{t.landing.signIn}</ButtonLink>

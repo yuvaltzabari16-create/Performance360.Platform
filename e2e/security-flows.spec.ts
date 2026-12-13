@@ -140,3 +140,19 @@ test("the hidden bot trap does not widen the sign-in pages in Hebrew at phone wi
   }
   await context.close();
 });
+
+test("the home page fits a phone in both languages, with Sign in on screen", async ({ browser, baseURL }) => {
+  for (const [locale, signIn] of [["en", "Sign in"], ["he", "התחברות"]] as const) {
+    for (const width of [360, 390]) {
+      const context = await browser.newContext({ viewport: { width, height: 800 } });
+      await context.addCookies([{ name: "p360-locale", value: locale, url: baseURL ?? "http://localhost:3000" }]);
+      const page = await context.newPage();
+      await page.goto("/");
+      const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      expect(scroll, `${locale} ${width}px has no sideways scroll`).toBeLessThanOrEqual(client);
+      const box = await page.locator("header").getByRole("link", { name: signIn }).boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= width, `${locale} ${width}px: ${signIn} is on screen`).toBeTruthy();
+      await context.close();
+    }
+  }
+});
