@@ -6,6 +6,7 @@ import { containsPattern, sanitizeSearchTerm } from "@/lib/security/query";
 import { missingGuardianConsent } from "@/lib/minors";
 import type { Athlete } from "@/lib/types";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { todayIso } from "@/lib/today";
 
 export const metadata = { title: "Athletes" };
 
@@ -107,7 +108,7 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
                     <Avatar name={a.full_name} />
                     <div className="min-w-0">
                       <Link href={`/athletes/${a.id}`} className="font-semibold text-ink hover:text-brand-700">{a.full_name}</Link>
-                      {missingGuardianConsent(a as Athlete, new Date().toISOString().slice(0, 10)) && <span className="ms-2 align-middle"><Badge tone="red">{t.minors.missingBadge}</Badge></span>}
+                      {missingGuardianConsent(a as Athlete, todayIso()) && <span className="ms-2 align-middle"><Badge tone="red">{t.minors.missingBadge}</Badge></span>}
                       {a.email && <div className="text-xs text-muted">{a.email}</div>}
                     </div>
                   </div>

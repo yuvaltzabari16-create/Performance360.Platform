@@ -1,10 +1,10 @@
 import { getSession } from "@/lib/auth";
 import { needs, type Intent, type PersonalData } from "@/lib/assistant/personal";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { isoDaysAgo } from "@/lib/today";
 
 type Supabase = Awaited<ReturnType<typeof getSession>>["supabase"];
 
-const isoDaysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 type LoadRow = { athlete_id: string; player_load: number | null; total_distance_m: number; gps_sessions: { session_date: string } | { session_date: string }[] };
 

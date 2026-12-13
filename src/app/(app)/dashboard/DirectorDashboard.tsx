@@ -3,6 +3,7 @@ import { Badge, ButtonLink, Card, PageHeader, Stat } from "@/components/ui";
 import { requireProfile } from "@/lib/auth";
 import { OpenInjuriesCard, type OpenInjury } from "@/components/injury/OpenInjuriesCard";
 import type { Dictionary } from "@/lib/i18n";
+import { todayIso } from "@/lib/today";
 
 // The director sees the team's roster and aggregated totals, never individual athlete records.
 export async function DirectorDashboard({ t }: { t: Dictionary }) {
@@ -37,7 +38,7 @@ export async function DirectorDashboard({ t }: { t: Dictionary }) {
       </div>
       <p className="mt-2 text-xs text-muted">{tt.aggregateNote}</p>
       <div className="mt-6">
-        <OpenInjuriesCard injuries={(injuries ?? []) as unknown as OpenInjury[]} today={new Date().toISOString().slice(0, 10)} t={t} href="/injuries" showAthlete />
+        <OpenInjuriesCard injuries={(injuries ?? []) as unknown as OpenInjury[]} today={todayIso()} t={t} href="/injuries" showAthlete />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card title={tt.staff} action={<Link className="text-xs text-brand-700 hover:underline" href="/team">{tt.inviteStaff}</Link>}>

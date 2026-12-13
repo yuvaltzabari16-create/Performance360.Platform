@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { toCsv } from "@/lib/export/csv";
 import { canAccess, type Section } from "@/lib/permissions";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { todayIso } from "@/lib/today";
 
 // CSV downloads of the data a person can already see. Every query runs under row-level security as the
 // signed-in user, so squad scoping, athlete sharing choices and the director's read-only view all apply.
@@ -76,7 +77,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ dataset
   return new NextResponse(toCsv(headers, rows), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="performance360-${kind}-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Content-Disposition": `attachment; filename="performance360-${kind}-${todayIso()}.csv"`,
       "Cache-Control": "no-store",
     },
   });

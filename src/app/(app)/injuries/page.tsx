@@ -5,11 +5,12 @@ import type { InjuryRow } from "@/components/injury/types";
 import { requireProfile } from "@/lib/auth";
 import { INJURY_STAGES, daysOut, returnOutlook } from "@/lib/injury";
 import { loadInjuries } from "@/lib/injury-data";
+import { todayIso } from "@/lib/today";
 
 export default async function InjuriesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const { supabase, profile, user, t } = await requireProfile();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const ti = t.injury;
 
   // Athletes: their own injuries and a way to report one.

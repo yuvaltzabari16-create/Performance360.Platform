@@ -5,6 +5,7 @@ import { requireProfile } from "@/lib/auth";
 import { parsePreferences, weekStartDay } from "@/lib/preferences";
 import { buildEvents, monthGrid, parseMonth, shiftMonth, type CalendarAssignment, type CalendarEvent, type CalendarSession } from "@/lib/calendar";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { todayIso } from "@/lib/today";
 
 export const metadata = { title: "Calendar" };
 
@@ -18,7 +19,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const isAthlete = profile.role === "athlete";
   const tc = t.calendar;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const { year, month } = parseMonth(sp.m, today);
   const weeks = monthGrid(year, month, weekStartDay(parsePreferences(profile.preferences).week_start, locale));
   const first = weeks[0][0].iso;

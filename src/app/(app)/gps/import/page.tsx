@@ -5,6 +5,7 @@ import { requireSection } from "@/lib/auth";
 import { canImportGps } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import { importGpsSession } from "../actions";
+import { todayIso } from "@/lib/today";
 
 export default async function ImportGpsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -20,7 +21,7 @@ export default async function ImportGpsPage({ searchParams }: { searchParams: Pr
           <form action={importGpsSession} className="space-y-4" encType="multipart/form-data">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={tg.sessionTitle}><Input name="title" maxLength={160} /></Field>
-              <Field label={tg.date}><Input type="date" name="session_date" defaultValue={new Date().toISOString().slice(0, 10)} /></Field>
+              <Field label={tg.date}><Input type="date" name="session_date" defaultValue={todayIso()} /></Field>
               <Field label={tg.kind}>
                 <Select name="kind" defaultValue="training">
                   <option value="training">{tg.kinds.training}</option>

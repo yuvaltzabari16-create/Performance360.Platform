@@ -13,6 +13,7 @@ import { parseSamples } from "@/lib/gps/samples";
 import { parseSummary } from "@/lib/gps/summary";
 import { DEFAULT_PITCH } from "@/lib/gps/types";
 import { canImportGps } from "@/lib/permissions";
+import { todayIso } from "@/lib/today";
 
 const SOURCES = ["statsports", "catapult", "polar", "other"] as const;
 const KINDS = ["training", "match"] as const;
@@ -110,7 +111,7 @@ export async function loadSampleSession() {
     return toRpcRow(a.id, computeMetrics(samples), buildHeat(samples, pitch));
   });
   const { data, error } = await supabase.rpc("import_gps_session", {
-    p_title: t.gps.sampleTitle, p_kind: "training", p_date: new Date().toISOString().slice(0, 10),
+    p_title: t.gps.sampleTitle, p_kind: "training", p_date: todayIso(),
     p_pitch_length: pitch.length, p_pitch_width: pitch.width, p_source: "sample", p_is_sample: true, p_rows: rows,
   });
   if (error || !data) fail("/gps", t.gps.importErrors.generic);

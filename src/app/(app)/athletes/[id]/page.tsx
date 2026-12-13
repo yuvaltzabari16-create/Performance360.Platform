@@ -17,6 +17,7 @@ import { InjurySection } from "@/components/injury/InjurySection";
 import { loadInjuries } from "@/lib/injury-data";
 import { addNote, deleteNote, endRelationship, setAthleteStatus } from "../actions";
 import { addToRoster, removeFromRoster } from "../../team/actions";
+import { todayIso } from "@/lib/today";
 
 export default async function AthletePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
@@ -28,7 +29,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   if (!data) notFound();
   const a = data as Athlete;
   const isSelf = a.user_id === user.id;
-  const minorWithoutConsent = missingGuardianConsent(a, new Date().toISOString().slice(0, 10));
+  const minorWithoutConsent = missingGuardianConsent(a, todayIso());
   const ta = t.athletes;
 
   const [rels, assignments, completions, results, readiness, notes, dupes] = await Promise.all([
@@ -224,7 +225,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             files={injuryFiles}
             userId={user.id}
             athleteId={a.id}
-            today={new Date().toISOString().slice(0, 10)}
+            today={todayIso()}
             locale={profile.locale}
             t={t}
             back={`/athletes/${a.id}`}

@@ -10,10 +10,11 @@ import type { ReadinessEntry } from "@/lib/types";
 import { round } from "@/lib/units";
 import { submitReadiness } from "./actions";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { todayIso } from "@/lib/today";
 
 export const metadata = { title: "Readiness" };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIso();
 
 function ScaleInput({ name, label, hint, value }: { name: string; label: string; hint: string; value: number | null | undefined }) {
   return (

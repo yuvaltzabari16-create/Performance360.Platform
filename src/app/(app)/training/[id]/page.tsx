@@ -17,6 +17,7 @@ import {
   duplicateProgram, duplicateWeek, saveVersion, updateProgram,
 } from "../actions";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { todayIso } from "@/lib/today";
 
 export default async function ProgramPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
@@ -349,7 +350,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
                     </Select>
                   </Field>
                 )}
-                <Field label={tt.startDate}><Input type="date" name="start_date" defaultValue={new Date().toISOString().slice(0, 10)} required /></Field>
+                <Field label={tt.startDate}><Input type="date" name="start_date" defaultValue={todayIso()} required /></Field>
                 <SubmitButton>{tt.assignTo}</SubmitButton>
               </form>
               <div className="mt-5 border-t border-line pt-4">
