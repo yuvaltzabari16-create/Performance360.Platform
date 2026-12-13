@@ -68,6 +68,16 @@ export function done(path: string, message = "saved"): never {
 
 /** Only allow same-site relative redirects (prevents open redirects). */
 export function safeNext(next: string | null | undefined, fallback = "/dashboard"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
-  return next;
+  if (!next || next.length > 2000 || !next.startsWith("/")) return fallback;
+  // Browsers drop tabs and newlines and read "\" as "/", so "/\t/evil.com" is "//evil.com".
+  // Resolve the path the way a browser would and keep it only if it stays on this site.
+  const base = "https://p360.invalid";
+  let url: URL;
+  try {
+    url = new URL(next, base);
+  } catch {
+    return fallback;
+  }
+  if (url.origin !== base || url.pathname.startsWith("//") || /[\u0000-\u001f\\]/.test(next)) return fallback;
+  return url.pathname + url.search + url.hash;
 }

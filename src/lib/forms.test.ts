@@ -35,5 +35,11 @@ describe("form parsing", () => {
     expect(safeNext("//evil.com")).toBe("/dashboard");
     expect(safeNext("https://evil.com")).toBe("/dashboard");
     expect(safeNext("/\\evil.com")).toBe("/dashboard");
+    // Browsers strip tabs/newlines and treat "\\" as "/", so these all lead off-site.
+    for (const bad of ["/\t/evil.com", "/\n/evil.com", "/\r//evil.com", "/x/../\\evil.com", "/x/..//evil.com", "/\\/evil.com", "/%09/evil.com/".replace("%09", "\t")]) {
+      expect(safeNext(bad)).toBe("/dashboard");
+    }
+    expect(safeNext("/athletes?tab=load#top")).toBe("/athletes?tab=load#top");
+    expect(safeNext("/onboarding?next=%2Fdashboard")).toBe("/onboarding?next=%2Fdashboard");
   });
 });
