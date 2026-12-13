@@ -39,3 +39,4 @@
 | `20261213120000_mfa_in_database` (audit fix) | **pending: review, then apply; test a sign-in with two-step verification right after** |
 | `20261213130000_keep_logged_training` (audit fix) | **pending: review, then apply** |
 | `20261213140000_exercise_library_fixes` (audit fix) | **pending: review, then apply** |
+| `20261213150000_profile_email_sync` (audit fix) | **pending: review, then apply** |

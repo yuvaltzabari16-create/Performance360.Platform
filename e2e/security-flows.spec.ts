@@ -97,7 +97,7 @@ test.describe.serial("Security features", () => {
     await expect(page.getByText("signed out after a period of inactivity")).toBeVisible();
   });
 
-  test("account deletion needs the email and password, then removes the account", async ({ browser }) => {
+  test("account deletion needs the email and a password (or emailed code), then removes the account", async ({ browser }) => {
     const who = user("del");
     const page = await (await browser.newContext()).newPage();
     await register(page, who);
@@ -112,6 +112,10 @@ test.describe.serial("Security features", () => {
     await card.getByLabel("Current password").fill("wrong-password-1");
     await card.getByRole("button", { name: "Delete my account permanently" }).click();
     await expect(alertBox(page)).toContainText("password is incorrect");
+    // Neither a password nor an emailed code: nothing happens.
+    await card.getByLabel("Type your email address to confirm").fill(who.email);
+    await card.getByRole("button", { name: "Delete my account permanently" }).click();
+    await expect(alertBox(page)).toContainText("or the code we email you");
     await card.getByLabel("Type your email address to confirm").fill(who.email);
     await card.getByLabel("Current password").fill(password);
     await card.getByRole("button", { name: "Delete my account permanently" }).click();
