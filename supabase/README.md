@@ -16,6 +16,9 @@
   were applied, so repo names are aligned with them when that differs.
 - Every table: `enable row level security` in the same migration (an event trigger also enforces it), explicit
   policies, `revoke insert, update, delete … from anon, authenticated` when writes go through functions.
+- Two-step verification: every table with athlete, training, health or team data also gets
+  `create policy mfa_required … as restrictive for all to authenticated using (public.mfa_ok()) with check (public.mfa_ok())`
+  (see `20261213120000_mfa_in_database`). `sql-tests/35_mfa_test.sql` fails when a table is missing it.
 - Functions: `security definer set search_path = public, pg_temp`, `revoke execute … from public, anon`,
   `grant execute … to authenticated` only for what the app calls. Internal helpers get no grant.
 - Table names must not collide with objects on the live project: check `list_tables` first (the project also
@@ -33,3 +36,4 @@
 | `delete_gps_session`, `remove_attachment`, `wearable_erase_data` | **pending: same file** |
 | `20261213100000_removed_staff_access` (audit fix) | **pending: review, then apply** |
 | `20261213110000_guardian_consent_staff_only` (audit fix) | **pending: review, then apply** |
+| `20261213120000_mfa_in_database` (audit fix) | **pending: review, then apply; test a sign-in with two-step verification right after** |
