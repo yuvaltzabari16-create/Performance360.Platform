@@ -32,3 +32,4 @@
 | wearables | applied; the feature was removed from the app (ADR 0007) and the tables are unused |
 | `delete_gps_session`, `remove_attachment`, `wearable_erase_data` | **pending: same file** |
 | `20261213100000_removed_staff_access` (audit fix) | **pending: review, then apply** |
+| `20261213110000_guardian_consent_staff_only` (audit fix) | **pending: review, then apply** |

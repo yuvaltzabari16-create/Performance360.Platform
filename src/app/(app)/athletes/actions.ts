@@ -6,14 +6,19 @@ import { getSession, requireProfile } from "@/lib/auth";
 import { bool, done, fail, isUuid, num, oneOf, safeNext, str } from "@/lib/forms";
 import { heightToCm, massToKg } from "@/lib/units";
 
-/** Guardian details; consent keeps its original date and source until it is withdrawn. */
+/**
+ * Guardian details. Only staff record consent (the database enforces this too): an athlete's own
+ * edit never touches the consent fields. Consent keeps its original date until it is withdrawn.
+ */
 function guardianFields(fd: FormData, isAthlete: boolean, existing: { guardian_consent_at: string | null; guardian_consent_source: string | null } | null) {
+  const contact = { guardian_name: str(fd, "guardian_name", 120), guardian_contact: str(fd, "guardian_contact", 200) };
+  if (isAthlete) return contact;
   const consented = bool(fd, "guardian_consent");
+  const keep = existing?.guardian_consent_source === "staff_recorded" ? existing.guardian_consent_at : null;
   return {
-    guardian_name: str(fd, "guardian_name", 120),
-    guardian_contact: str(fd, "guardian_contact", 200),
-    guardian_consent_at: consented ? existing?.guardian_consent_at ?? new Date().toISOString() : null,
-    guardian_consent_source: consented ? existing?.guardian_consent_source ?? (isAthlete ? "athlete_declared" : "staff_recorded") : null,
+    ...contact,
+    guardian_consent_at: consented ? keep ?? new Date().toISOString() : null,
+    guardian_consent_source: consented ? ("staff_recorded" as const) : null,
   };
 }
 

@@ -32,7 +32,7 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
   }
 
   const [{ data: me }, { data: assignments }, { data: todayEntry }, { data: completions }, { data: notes }, { data: tests }, { data: rels }, { data: injuries }] = await Promise.all([
-    supabase.from("athletes").select("short_term_goals, long_term_goals, date_of_birth, guardian_consent_at").eq("id", athleteId).single(),
+    supabase.from("athletes").select("short_term_goals, long_term_goals, date_of_birth, guardian_consent_at, guardian_consent_source").eq("id", athleteId).single(),
     supabase.from("program_assignments").select("program_id, start_date, training_programs(title)").eq("athlete_id", athleteId).eq("status", "active"),
     supabase.from("readiness_entries").select("id").eq("athlete_id", athleteId).eq("entry_date", today).maybeSingle(),
     supabase.from("workout_completions").select("session_id, status").eq("athlete_id", athleteId),

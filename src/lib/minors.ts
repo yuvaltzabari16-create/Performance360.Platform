@@ -19,7 +19,11 @@ export const isMinor = (dateOfBirth: string | null | undefined, today: string) =
 export interface GuardianInfo {
   date_of_birth: string | null;
   guardian_consent_at: string | null;
+  guardian_consent_source?: string | null;
 }
 
-/** A minor whose guardian consent has not been recorded. */
-export const missingGuardianConsent = (a: GuardianInfo, today: string) => isMinor(a.date_of_birth, today) && !a.guardian_consent_at;
+/** Consent counts only when staff recorded it; an athlete's own declaration (older records) does not. */
+export const hasGuardianConsent = (a: GuardianInfo) => Boolean(a.guardian_consent_at) && a.guardian_consent_source === "staff_recorded";
+
+/** A minor whose guardian consent has not been recorded by staff. */
+export const missingGuardianConsent = (a: GuardianInfo, today: string) => isMinor(a.date_of_birth, today) && !hasGuardianConsent(a);

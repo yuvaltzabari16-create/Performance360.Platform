@@ -23,7 +23,7 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
 
   let query = supabase
     .from("athletes")
-    .select("id, full_name, email, sport, team_name, position, date_of_birth, guardian_consent_at, status, user_id, competitive_level, updated_at", { count: "exact" })
+    .select("id, full_name, email, sport, team_name, position, date_of_birth, guardian_consent_at, guardian_consent_source, status, user_id, competitive_level, updated_at", { count: "exact" })
     .eq("status", status);
   if (q) {
     // Only plain text reaches the filter string: PostgREST syntax and LIKE wildcards are stripped/escaped.

@@ -1155,7 +1155,8 @@ const en = {
     sources: { staff_recorded: "recorded by staff", athlete_declared: "declared by the athlete" },
     missingBadge: "Parental consent missing",
     missingBanner: "This athlete is under 18 and no parent or guardian consent is recorded yet.",
-    selfBanner: "You are under 18. A parent or guardian must consent to the use of your data. Ask them to confirm it in your profile.",
+    selfBanner: "You are under 18. A parent or guardian must consent to the use of your data. Ask them to confirm it with your coach, who records it.",
+    selfConsentNote: "Your coach records your parent or guardian's consent after confirming it with them. You can add their details here.",
     fixLink: "Open profile",
   },
   assistant: {
