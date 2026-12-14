@@ -1152,6 +1152,7 @@ const en = {
       too_big: "The file is larger than 5 MB.",
       bad_type: "This file type is not allowed. Use PDF, images, Word, Excel, PowerPoint, CSV or text.",
       content_mismatch: "The file content does not match its type, or it is a program. Upload a real document or image.",
+      limit: "Upload limit reached: up to 50 files a day, 20 files per item and 200 MB in total. Remove old files or try again tomorrow.",
       generic: "The file could not be saved.",
     },
   },

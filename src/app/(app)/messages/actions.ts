@@ -23,7 +23,7 @@ export async function sendMessage(formData: FormData) {
   if (hasFile && messageId) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const { error: fileError } = await supabase.rpc("add_attachment", { p_kind: "message", p_ref: messageId, p_athlete: null, p_name: file.name, p_data: toByteaHex(bytes) });
-    if (fileError) fail(back, t.files.errors.generic);
+    if (fileError) fail(back, fileError.message.startsWith("upload limit") ? t.files.errors.limit : t.files.errors.generic);
   }
   revalidatePath("/messages");
   done(back, t.messages.sent);

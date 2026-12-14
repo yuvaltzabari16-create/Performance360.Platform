@@ -21,7 +21,7 @@ export async function uploadAttachment(formData: FormData) {
   const mismatch = contentProblem(file.name, bytes);
   if (mismatch) fail(back, t.files.errors[mismatch]);
   const { error } = await supabase.rpc("add_attachment", { p_kind: kind, p_ref: ref, p_athlete: athlete, p_name: file.name, p_data: toByteaHex(bytes) });
-  if (error) fail(back, t.files.errors.generic);
+  if (error) fail(back, error.message.startsWith("upload limit") ? t.files.errors.limit : t.files.errors.generic);
   revalidatePath(back.split("?")[0]);
   done(back, t.files.uploaded);
 }

@@ -46,3 +46,4 @@
 | `20261213190000_deactivation_pauses_access` (audit fix) | **pending: review, then apply** |
 | `20261213200000_billing_hardening` (audit fix) | **pending: review, then apply** (and deploy the app right after: the webhook sends the event time) |
 | `20261213210000_app_today` (audit fix) | **pending: review, then apply** (after `20261213200000`, which creates `app_settings`) |
+| `20261214100000_attachment_limits` (audit fix) | **pending: review, then apply** (after `20261213200000`, which creates `app_settings`) |
