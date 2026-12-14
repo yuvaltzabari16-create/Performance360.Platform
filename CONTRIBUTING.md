@@ -31,6 +31,7 @@ PostgreSQL 16 binaries are needed for `npm run test:db` (`PGBIN` points at them;
 
 - New file in `supabase/migrations` named `YYYYMMDDHHMMSS_topic.sql`; applied migrations are immutable.
 - RLS on every table, `security definer` functions with a pinned `search_path`, grants only to what the app calls.
+- In policies write `(select auth.uid())`, not `auth.uid()`, so it runs once per query; a SQL test enforces this.
 - Statements containing `DELETE` are listed in `supabase/manual/` as well, because the assistant's database
   connection cannot confirm them (see `supabase/README.md`).
 - Apply to the live project only after `npm run test:db` passes, one migration at a time, then record it in
