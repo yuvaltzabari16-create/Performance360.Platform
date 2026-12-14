@@ -31,6 +31,33 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
           NEXT_PUBLIC_SITE_URL: https://example.com
 
+  e2e-public:
+    name: Browser tests for public pages (no database)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Placeholder settings only: these tests never reach Supabase. Real secrets are never needed here.
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      BOT_GUARD_SECRET: ci-placeholder-not-a-secret
+      RATE_LIMIT_AUTH_MAX: "5"
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start the app and run the @public browser tests
+        run: |
+          npx next start -p 3000 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 1; done
+          npx playwright test --grep @public --trace off
+
   database:
     name: Migrations and row-level-security tests
     runs-on: ubuntu-latest

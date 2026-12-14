@@ -116,6 +116,7 @@ with no data and is not used; checked on 14 December 2026.
 | `npm run test` | Unit tests (Vitest): metrics and load, the workout generator, the assistant, forms and redirects, security, billing, dates |
 | `npm run test:db` | Applies all migrations to a throwaway local Postgres and runs the RLS/permission, training-function and team-permission suites in `supabase/sql-tests` (needs Postgres 16 binaries) |
 | `npx playwright test` | End-to-end flows against a running app + Supabase (`E2E_BASE_URL`): coach onboarding, invitation and connection, program building and assignment, testing, athlete logging and readiness, cross-coach isolation, the three account types, team roles and roster consent, Hebrew RTL, mobile menu |
+| `npx playwright test --grep @public` | The browser tests that need no database (public pages, phone and Hebrew layout, security headers, forged link messages, the 429 page). CI runs these on every pull request against a production build |
 | `npm run lint`, `npm run typecheck` | ESLint, TypeScript |
 | `npm run verify` | All of the above except Playwright, plus the license check |
 
