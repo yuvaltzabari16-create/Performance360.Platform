@@ -15,6 +15,18 @@ import type { OrgRole, UserRole } from "@/lib/types";
 import { verifyBotGuard } from "@/lib/security/bot-guard";
 import { clientIp } from "@/lib/security/rate-limit";
 import { headers } from "next/headers";
+import { createClient as createPlainClient } from "@supabase/supabase-js";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
+import { amrFromAccessToken, signedInRecently } from "@/lib/auth-recent";
+
+/** Checks a password on a throwaway client, so the signed-in session (and its two-step level) is untouched. */
+async function passwordMatches(email: string, password: string): Promise<boolean> {
+  const probe = createPlainClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await probe.auth.signInWithPassword({ email, password });
+  if (error) return false;
+  await probe.auth.signOut({ scope: "local" });
+  return true;
+}
 
 /** Rejects bot submissions (honeypot, time trap, optional challenge). Redirects back with a generic message. */
 async function requireHuman(formData: FormData, back: string, message: string) {
@@ -161,6 +173,13 @@ export async function updatePassword(formData: FormData) {
   const password = formData.get("password");
   if (typeof password !== "string" || password.length < 8) fail("/auth/update-password", t.auth.passwordRule);
   const supabase = await createClient();
+  // An older session must prove the current password; a fresh sign-in (like a reset link) need not.
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!signedInRecently(amrFromAccessToken(sessionData.session?.access_token))) {
+    const current = formData.get("current_password");
+    if (typeof current !== "string" || !current || !user.email) fail("/auth/update-password", t.auth.currentPasswordWrong);
+    if (!(await passwordMatches(user.email!, current as string))) fail("/auth/update-password", t.auth.currentPasswordWrong);
+  }
   const { error } = await supabase.auth.updateUser({ password });
   if (error) fail("/auth/update-password", error.message);
   // A new password ends every other session of this account (a stolen session stops working); this one stays.
