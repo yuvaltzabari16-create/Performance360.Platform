@@ -10,17 +10,20 @@ import type { TrainingSession } from "@/lib/types";
 import { OpenInjuriesCard, type OpenInjury } from "@/components/injury/OpenInjuriesCard";
 import { isoDaysAgo } from "./dates";
 import { testName } from "@/lib/test-names";
+import { friendlyDate, longDate, partOfDay } from "@/lib/display-date";
+import { appHour } from "@/lib/today";
 
 export async function AthleteDashboard({ t }: { t: Dictionary }) {
   const { supabase, profile } = await requireProfile();
   const td = t.dashboard;
   const athleteId = await getMyAthleteId();
   const today = isoDaysAgo(0);
+  const hello = { morning: td.greetingMorning, afternoon: td.greetingAfternoon, evening: td.greetingEvening }[partOfDay(appHour())];
 
   if (!athleteId) {
     return (
       <>
-        <PageHeader title={`${td.greeting}, ${profile.full_name.split(" ")[0] || ""}`} />
+        <PageHeader title={`${hello}, ${profile.full_name.split(" ")[0] || ""}`} subtitle={longDate(today, profile.locale)} />
         <div className="grid gap-6 lg:grid-cols-2">
           <EmptyState title={td.notConnected} action={<ButtonLink href="/connect">{td.connectCta}</ButtonLink>} />
           <Card title={td.checkInToday}>
@@ -57,22 +60,23 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
 
   return (
     <>
-      <PageHeader title={`${td.greeting}, ${profile.full_name.split(" ")[0] || ""}`} actions={<ButtonLink variant="secondary" href={`/athletes/${athleteId}`}>{t.athletes.myProfile}</ButtonLink>} />
+      <PageHeader title={`${hello}, ${profile.full_name.split(" ")[0] || ""}`} subtitle={longDate(today, profile.locale)} actions={<ButtonLink variant="secondary" href={`/athletes/${athleteId}`}>{t.athletes.myProfile}</ButtonLink>} />
       {me && missingGuardianConsent(me, today) && (
         <div role="note" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-900">
           <span>{t.minors.selfBanner}</span>
           <ButtonLink variant="secondary" href={`/athletes/${athleteId}/edit`}>{t.minors.fixLink}</ButtonLink>
         </div>
       )}
-      <section aria-label={td.todayWorkout} className="mb-6 rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-50 to-white p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-brand-700">{td.todayWorkout}</h2>
+      <section aria-label={td.todayWorkout} className="rise relative mb-6 overflow-hidden rounded-[22px] bg-gradient-to-br from-brand-100 via-brand-50 to-surface p-5 shadow-[var(--shadow-card)] ring-1 ring-brand-200/70 sm:p-6">
+        <span aria-hidden className="pointer-events-none absolute -end-10 -top-12 size-44 rounded-full bg-brand-300/25 blur-2xl" />
+        <h2 className="relative flex items-center gap-2 text-[15px] font-semibold text-brand-800"><span className="grid size-8 place-items-center rounded-xl bg-brand-500 text-on-brand"><Icon name="play" filled className="size-3.5" /></span>{td.todayWorkout}</h2>
         {todaySessions.length === 0 ? (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="relative mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-soft">{td.noWorkoutToday}</p>
             <ButtonLink variant="secondary" href="/calendar">{td.openCalendar}</ButtonLink>
           </div>
         ) : (
-          <ul className="mt-2 space-y-3">
+          <ul className="relative mt-3 space-y-3">
             {todaySessions.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -95,13 +99,13 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
         <Card title={td.todaySession} className="lg:col-span-2" action={<Link className="text-xs text-brand-700 hover:underline" href="/training">{t.nav.myTraining}</Link>}>
           {upcoming.length === 0 ? <p className="text-sm text-muted">{td.noAssigned}</p> : (
             <ul className="divide-y divide-line">
-              {upcoming.map((s) => (
-                <li key={s.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                  <div>
+              {upcoming.map((s, i) => (
+                <li key={s.id} className="row-hover flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <div className="min-w-0">
                     <div className="font-medium">{s.title}</div>
                     <div className="text-xs text-muted">{((assignments ?? []).find((a) => a.program_id === s.program_id)?.training_programs as unknown as { title: string } | null)?.title} · {t.common.week} {s.week_number} · {t.common.day} {s.day_number}</div>
                   </div>
-                  <ButtonLink className="px-2.5 py-1 text-xs" href={`/training/session/${s.id}?athlete=${athleteId}`}>{t.training.log}</ButtonLink>
+                  <ButtonLink variant={i === 0 ? "primary" : "secondary"} className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs" href={`/training/session/${s.id}?athlete=${athleteId}`}>{t.training.log}</ButtonLink>
                 </li>
               ))}
             </ul>
@@ -126,7 +130,7 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
                 const def = r.test_definitions as unknown as { name: string; unit: string; higher_is_better: boolean };
                 return (
                   <li key={r.id} className="flex justify-between gap-2">
-                    <span className="min-w-0"><bdi>{testName(def.name, profile.locale)}</bdi><span className="text-xs text-muted">{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`} · <span className="num whitespace-nowrap">{r.tested_on}</span></span></span>
+                    <span className="min-w-0"><bdi>{testName(def.name, profile.locale)}</bdi><span className="text-xs text-muted">{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`} · <span className="whitespace-nowrap">{friendlyDate(r.tested_on, profile.locale, today)}</span></span></span>
                     <span className="num shrink-0 whitespace-nowrap font-medium">{bestTrial(r.trials as number[], def.higher_is_better)} {def.unit}</span>
                   </li>
                 );
@@ -140,7 +144,7 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
               {(notes ?? []).map((n) => (
                 <li key={n.id}>
                   <p className="whitespace-pre-line">{n.body}</p>
-                  <div className="num text-xs text-muted">{new Date(n.created_at).toLocaleDateString(profile.locale)}</div>
+                  <div className="text-xs text-muted">{friendlyDate(n.created_at.slice(0, 10), profile.locale, today)}</div>
                 </li>
               ))}
             </ul>

@@ -34,3 +34,9 @@ export function isoDaysAgo(n: number, now: Date = new Date(), timeZone: string =
   d.setUTCDate(d.getUTCDate() - n);
   return d.toISOString().slice(0, 10);
 }
+
+/** The hour (0-23) of `now` in the app's time zone, for a "good morning" that matches the clock on the wall. */
+export function appHour(now: Date = new Date(), timeZone: string = appTimeZone()): number {
+  const h = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(now);
+  return Number(h) % 24;
+}

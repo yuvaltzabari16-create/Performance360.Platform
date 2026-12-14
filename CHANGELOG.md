@@ -5,6 +5,15 @@ The product has not been released publicly yet, so everything is under *Unreleas
 
 ## Unreleased
 
+### Changed (design: livelier screens, December 2026)
+- Dashboard tiles have an icon, a number that counts up as the page opens, and a progress bar for today's check-ins.
+- Cards and tiles rise in one after another; list rows react to the pointer. "Reduce motion" turns all of it off.
+- Greeting follows the time of day, with today's date under it.
+- Dates read as people say them ("Today", "Yesterday", "Nov 30") on the dashboards and the athlete page.
+- Avatars next to athletes in the readiness and recent-test lists.
+- Trend charts have a soft fill under the line, and grid and tooltip colours that follow light and dark.
+- Athlete home: a stronger "today's workout" card (it was white in dark mode), and only the next session has a solid button.
+
 ### Fixed (external audit, December 2026)
 - **Two-step verification enforced by the database**: for an account with a verified second factor, athlete, training, health and team data can only be read or changed with a token from after the code was entered (aal2). Before, only the app's pages checked it, so a stolen password was enough to call the API directly. Migration `20261213120000_mfa_in_database`.
 - **Logged training is never deleted with the plan**: deleting an exercise, a session, a program, or a coach deleting their account used to delete what athletes had already logged. Completions and exercise logs now keep the session and exercise names and stay in the athlete's history and data export. Migration `20261213130000_keep_logged_training`.

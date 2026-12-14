@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon, type IconName } from "./Icon";
 import type { ComponentProps, ReactNode } from "react";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
@@ -57,7 +58,7 @@ export function Checkbox({ label, ...props }: ComponentProps<"input"> & { label:
 
 export function Card({ className, children, title, action }: { className?: string; children: ReactNode; title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={cx("rounded-[22px] bg-surface/90 shadow-[var(--shadow-card)] ring-1 ring-line/60", className)}>
+    <section className={cx("rise rounded-[22px] bg-surface/90 shadow-[var(--shadow-card)] ring-1 ring-line/60", className)}>
       {(title || action) && (
         <header className="flex items-center justify-between gap-3 border-b border-line/50 px-6 py-4">
           <h2 className="text-[17px] font-semibold tracking-tight text-ink"><bdi>{title}</bdi></h2>
@@ -69,11 +70,50 @@ export function Card({ className, children, title, action }: { className?: strin
   );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+/** A whole number that counts up from 0 when the page opens (CSS only; shows the final number at once when motion is off). */
+export function CountNum({ n }: { n: number }) {
+  if (!Number.isInteger(n) || n < 0 || n > 99999) return <>{n}</>;
   return (
-    <div className="rounded-[22px] bg-surface/90 p-5 shadow-[var(--shadow-card)] ring-1 ring-line/60">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
-      <div className="num mt-2 text-[32px] font-bold leading-none tracking-tight text-ink">{value}</div>
+    <>
+      <span className="sr-only">{n}</span>
+      <span aria-hidden className="count-up" style={{ ["--to" as string]: n }} />
+    </>
+  );
+}
+
+const statTones = {
+  brand: "bg-brand-100 text-brand-800",
+  sky: "bg-sky-100 text-sky-800",
+  amber: "bg-amber-100 text-amber-900",
+  violet: "bg-violet-100 text-violet-800",
+  rose: "bg-rose-100 text-rose-800",
+};
+export function Stat({ label, value, of, hint, icon, tone = "brand", progress }: {
+  label: string;
+  value: ReactNode;
+  /** "6 / 8": the total the value is out of. */
+  of?: number;
+  hint?: string;
+  icon?: IconName;
+  tone?: keyof typeof statTones;
+  /** 0..1: a thin bar under the number. */
+  progress?: number;
+}) {
+  return (
+    <div className="rise group relative overflow-hidden rounded-[22px] bg-surface/90 p-5 shadow-[var(--shadow-card)] ring-1 ring-line/60 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-[13px] font-medium leading-snug text-muted">{label}</div>
+        {icon && <span className={cx("grid size-9 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110", statTones[tone])}><Icon name={icon} className="size-[18px]" /></span>}
+      </div>
+      <div className="num mt-2 text-[32px] font-bold leading-none tracking-tight text-ink">
+        {typeof value === "number" ? <CountNum n={value} /> : value}
+        {of != null && <span className="text-xl font-semibold text-muted"> / {of}</span>}
+      </div>
+      {progress != null && (
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line/70" role="presentation">
+          <div className="grow-bar h-full rounded-full bg-brand-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
+        </div>
+      )}
       {hint && <div className="mt-1 text-xs text-muted">{hint}</div>}
     </div>
   );
