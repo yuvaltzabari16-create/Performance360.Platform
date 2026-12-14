@@ -10,6 +10,7 @@ import { SESSION_SECTIONS } from "@/lib/catalog";
 import { isUuid } from "@/lib/forms";
 import type { BuilderResult } from "./builder-actions";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { reportError } from "@/lib/errors";
 
 // Server actions behind the workout generator: generate a preview, then apply what the coach accepts.
 
@@ -68,7 +69,7 @@ export async function applyWorkoutPreview(input: { sessionId: string; programId:
   }
   if (rows.length === 0) return { ok: false, error: t.common.notFound };
   const { error } = await supabase.from("session_exercises").insert(rows);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: reportError("(app)/training/ai-actions", error.message, t) };
   revalidatePath(`/training/${input.programId}`);
   return { ok: true };
 }

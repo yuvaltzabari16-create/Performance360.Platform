@@ -1,5 +1,6 @@
 "use server";
 
+import { reportError } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { done, fail, oneOf, str, uuid } from "@/lib/forms";
@@ -21,7 +22,7 @@ function refresh(athleteId: string | null) {
 function reason(message: string, t: Awaited<ReturnType<typeof requireProfile>>["t"]): string {
   if (message.includes("clearance_note_required")) return t.injury.clearNote;
   if (message.includes("clearance_not_allowed")) return t.injury.clearanceBlocked;
-  return t.common.error;
+  return reportError("injuries", message, t);
 }
 
 export async function reportInjury(formData: FormData) {

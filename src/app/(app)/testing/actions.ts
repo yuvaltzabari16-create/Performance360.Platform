@@ -6,6 +6,7 @@ import { requireProfessional } from "@/lib/auth";
 import { TEST_CATEGORIES } from "@/lib/catalog";
 import { bool, done, fail, int, isUuid, num, oneOf, str, uuid } from "@/lib/forms";
 import { todayIso } from "@/lib/today";
+import { reportError } from "@/lib/errors";
 
 const MAX_TRIALS = 10;
 const MAX_ROWS = 30;
@@ -77,7 +78,7 @@ export async function createTestDefinition(formData: FormData) {
     protocol: str(formData, "protocol", 2000),
     default_trials: Math.min(10, Math.max(1, int(formData, "default_trials") ?? 3)),
   });
-  if (error) fail("/testing/new", error.message);
+  if (error) fail("/testing/new", reportError("(app)/testing", error.message, t));
   done("/testing/new", t.common.saved);
 }
 
@@ -87,7 +88,7 @@ export async function createBattery(formData: FormData) {
   const testIds = formData.getAll("test_ids").filter((v): v is string => typeof v === "string" && isUuid(v)).slice(0, MAX_ROWS);
   if (!name || testIds.length === 0) fail("/testing/batteries", t.common.required);
   const { error } = await supabase.from("test_batteries").insert({ owner_id: user.id, name, description: str(formData, "description", 1000), test_ids: testIds });
-  if (error) fail("/testing/batteries", error.message);
+  if (error) fail("/testing/batteries", reportError("(app)/testing", error.message, t));
   done("/testing/batteries", t.common.saved);
 }
 

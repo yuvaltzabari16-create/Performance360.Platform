@@ -8,6 +8,7 @@ import { LOCALE_COOKIE } from "@/lib/i18n";
 import { bool, done, fail, oneOf, str } from "@/lib/forms";
 import { NOTIFICATION_CATEGORIES } from "@/lib/notification-categories";
 import { MOTION_COOKIE, START_PAGES, TEXT_COOKIE, TEXT_SIZES, TIME_FORMATS, WEEK_STARTS, parsePreferences } from "@/lib/preferences";
+import { reportError } from "@/lib/errors";
 
 const YEAR = 60 * 60 * 24 * 365;
 
@@ -70,7 +71,7 @@ export async function updateNotifications(formData: FormData) {
       },
     })
     .eq("id", user.id);
-  if (error) fail("/settings", error.message);
+  if (error) fail("/settings", reportError("(app)/settings", error.message, t));
   revalidatePath("/", "layout");
   done("/settings", t.common.saved);
 }

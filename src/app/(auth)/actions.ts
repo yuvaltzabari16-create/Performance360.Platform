@@ -18,6 +18,7 @@ import { headers } from "next/headers";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import { amrFromAccessToken, signedInRecently } from "@/lib/auth-recent";
+import { reportError } from "@/lib/errors";
 
 /** Checks a password on a throwaway client, so the signed-in session (and its two-step level) is untouched. */
 async function passwordMatches(email: string, password: string): Promise<boolean> {
@@ -147,7 +148,7 @@ export async function signup(formData: FormData) {
   });
   // An already-registered address gets the same answer as a new one (no account enumeration).
   if (revealsExistingAccount(error)) redirect(`/login?ok=${encodeURIComponent(t.auth.checkEmail)}&next=${encodeURIComponent(onboard)}`);
-  if (error) fail(back, error.message);
+  if (error) fail(back, reportError("(auth)", error.message, t));
   // With email confirmation enabled there is no session yet.
   if (!data.session) redirect(`/login?ok=${encodeURIComponent(t.auth.checkEmail)}&next=${encodeURIComponent(onboard)}`);
   redirect(onboard);
@@ -181,7 +182,7 @@ export async function updatePassword(formData: FormData) {
     if (!(await passwordMatches(user.email!, current as string))) fail("/auth/update-password", t.auth.currentPasswordWrong);
   }
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) fail("/auth/update-password", error.message);
+  if (error) fail("/auth/update-password", reportError("(auth)", error.message, t));
   // A new password ends every other session of this account (a stolen session stops working); this one stays.
   await supabase.auth.signOut({ scope: "others" });
   redirect(`/settings?ok=${encodeURIComponent(t.auth.passwordUpdated)}`);

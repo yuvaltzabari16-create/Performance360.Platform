@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAthlete } from "@/lib/auth";
 import { bool, done, fail, int, num, str } from "@/lib/forms";
 import { todayIso } from "@/lib/today";
+import { reportError } from "@/lib/errors";
 
 const scale = (fd: FormData, key: string) => {
   const v = int(fd, key);
@@ -34,7 +35,7 @@ export async function submitReadiness(formData: FormData) {
     },
     { onConflict: "athlete_id,entry_date" },
   );
-  if (error) fail("/readiness", error.message);
+  if (error) fail("/readiness", reportError("(app)/readiness", error.message, t));
   revalidatePath("/readiness");
   revalidatePath("/dashboard");
   done("/readiness", t.readiness.submitted);

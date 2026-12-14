@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { fail, safeNext, str } from "@/lib/forms";
 import { INDEPENDENT_ROLES, type UserRole } from "@/lib/types";
+import { reportError } from "@/lib/errors";
 
 /** Athlete and Personal Trainer (independent practitioner) accounts. */
 export async function completeOnboarding(formData: FormData) {
@@ -17,7 +18,7 @@ export async function completeOnboarding(formData: FormData) {
   if (!role || !fullName || (type === "independent" && !INDEPENDENT_ROLES.includes(role))) fail(back, t.common.required);
   // The database function validates and stores the role; the client only suggests it.
   const { error } = await supabase.rpc("complete_onboarding", { p_role: role, p_full_name: fullName });
-  if (error) fail(back, error.message);
+  if (error) fail(back, reportError("onboarding", error.message, t));
   redirect(next === "/onboarding" ? "/dashboard" : next);
 }
 
@@ -30,7 +31,7 @@ export async function createTeam(formData: FormData) {
   const fullName = str(formData, "full_name", 120);
   if (!name || !fullName) fail(back, t.common.required);
   const { error } = await supabase.rpc("create_organization", { p_name: name, p_sport: str(formData, "sport", 80), p_full_name: fullName });
-  if (error) fail(back, error.message);
+  if (error) fail(back, reportError("onboarding", error.message, t));
   redirect(`/team?ok=${encodeURIComponent(t.team.created)}`);
 }
 
@@ -42,7 +43,7 @@ export async function joinTeam(formData: FormData) {
   const back = `/onboarding?type=team&mode=join${code ? `&code=${code}` : ""}`;
   if (!/^STAFF-[A-Z0-9]{6}$/.test(code)) fail(back, t.onboarding.invalidStaffCode);
   const { data, error } = await supabase.rpc("join_organization", { p_code: code, p_full_name: str(formData, "full_name", 120) });
-  if (error) fail(back, error.message);
+  if (error) fail(back, reportError("onboarding", error.message, t));
   switch (data as string) {
     case "joined":
       redirect(`/dashboard?ok=${encodeURIComponent(t.team.joined)}`);

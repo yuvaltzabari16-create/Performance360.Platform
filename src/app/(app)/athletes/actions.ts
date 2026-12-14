@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getSession, requireProfile } from "@/lib/auth";
 import { bool, done, fail, isUuid, num, oneOf, safeNext, str } from "@/lib/forms";
 import { heightToCm, massToKg } from "@/lib/units";
+import { reportError } from "@/lib/errors";
 
 /**
  * Guardian details. Only staff record consent (the database enforces this too): an athlete's own
@@ -64,7 +65,7 @@ export async function createAthlete(formData: FormData) {
   // from the relationship row an AFTER trigger creates in the same statement.
   const id = crypto.randomUUID();
   const { error } = await supabase.from("athletes").insert({ ...fields, ...guardianFields(formData, false, null), id, owner_coach_id: user.id });
-  if (error) fail("/athletes/new", error.message);
+  if (error) fail("/athletes/new", reportError("(app)/athletes", error.message, t));
   revalidatePath("/athletes");
   redirect(`/athletes/${id}`);
 }
@@ -78,7 +79,7 @@ export async function updateAthlete(formData: FormData) {
   const { data: existing } = await supabase.from("athletes").select("guardian_consent_at, guardian_consent_source").eq("id", id).maybeSingle();
   const guardian = guardianFields(formData, profile.role === "athlete", existing);
   const { data, error } = await supabase.from("athletes").update({ ...fields, ...guardian }).eq("id", id).select("id");
-  if (error) fail(`/athletes/${id}/edit`, error.message);
+  if (error) fail(`/athletes/${id}/edit`, reportError("(app)/athletes", error.message, t));
   if (!data?.length) fail(`/athletes/${id}`, t.common.notAllowed);
   revalidatePath(`/athletes/${id}`);
   done(`/athletes/${id}`, t.common.saved);
