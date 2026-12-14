@@ -6,12 +6,13 @@ import { requireProfessional } from "@/lib/auth";
 import { TEST_CATEGORIES } from "@/lib/catalog";
 import type { TestDefinition } from "@/lib/types";
 import { createBattery, deleteBattery } from "../actions";
+import { testName, testProtocol } from "@/lib/test-names";
 
 export const metadata = { title: "Test batteries" };
 
 export default async function BatteriesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { supabase, org, t } = await requireProfessional();
+  const { supabase, org, t, profile } = await requireProfessional();
   if (org?.org_role === "director") redirect("/testing"); // the director reads results, staff record them
   const tt = t.testing;
   const [{ data: batteries }, { data: defsData }] = await Promise.all([
@@ -19,7 +20,7 @@ export default async function BatteriesPage({ searchParams }: { searchParams: Pr
     supabase.from("test_definitions").select("*").order("category").order("name"),
   ]);
   const defs = (defsData ?? []) as TestDefinition[];
-  const nameOf = (id: string) => defs.find((d) => d.id === id)?.short_name ?? defs.find((d) => d.id === id)?.name ?? "?";
+  const nameOf = (id: string) => { const d = defs.find((x) => x.id === id); return d ? (d.short_name ?? testName(d.name, profile.locale)) : "?"; };
 
   return (
     <>
@@ -47,7 +48,7 @@ export default async function BatteriesPage({ searchParams }: { searchParams: Pr
               <Select name="test_ids" multiple size={12} required>
                 {TEST_CATEGORIES.map((c) => {
                   const items = defs.filter((d) => d.category === c);
-                  return items.length ? <optgroup key={c} label={tt.categories[c]}>{items.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup> : null;
+                  return items.length ? <optgroup key={c} label={tt.categories[c]}>{items.map((d) => <option key={d.id} value={d.id}>{testName(d.name, profile.locale)}</option>)}</optgroup> : null;
                 })}
               </Select>
             </Field>

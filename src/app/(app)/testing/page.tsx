@@ -12,6 +12,7 @@ import type { TestDefinition, TestResult } from "@/lib/types";
 import { round } from "@/lib/units";
 import { deleteResult } from "./actions";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { testName, testProtocol } from "@/lib/test-names";
 
 export const metadata = { title: "Testing" };
 
@@ -73,7 +74,7 @@ export default async function TestingPage({ searchParams }: { searchParams: Prom
                 <tr key={r.id}>
                   <Td><span className="num">{r.tested_on}</span></Td>
                   <Td><Link href={`/testing?athlete=${r.athlete_id}`} className="font-medium hover:text-brand-700">{(r.athletes as unknown as { full_name: string }).full_name}</Link></Td>
-                  <Td><bdi>{def.name}</bdi>{r.side !== "both" && ` · ${tt.sides[r.side as "left" | "right"]}`}</Td>
+                  <Td><bdi>{testName(def.name, profile.locale)}</bdi>{r.side !== "both" && ` · ${tt.sides[r.side as "left" | "right"]}`}</Td>
                   <Td><span className="num font-medium">{bestTrial(r.trials as number[], def.higher_is_better)} {def.unit}</span></Td>
                   <Td className="text-ink-soft">{r.method ?? "—"}</Td>
                 </tr>
@@ -143,7 +144,7 @@ export default async function TestingPage({ searchParams }: { searchParams: Prom
         {defs.size > 1 && (
           <AutoSubmitSelect name="test" defaultValue={selectedTest ?? ""} aria-label={tt.test}>
             <option value="">{tt.test}: {t.common.all}</option>
-            {[...defs.values()].map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            {[...defs.values()].map((d) => <option key={d.id} value={d.id}>{testName(d.name, profile.locale)}</option>)}
           </AutoSubmitSelect>
         )}
       </form>
@@ -157,7 +158,7 @@ export default async function TestingPage({ searchParams }: { searchParams: Prom
       ) : (
         <div className="space-y-6">
           {groups.map(({ def, rows, bySide, limbDiff, chart, sides }) => (
-            <Card key={def.id} title={<span>{def.name} <span className="font-normal text-muted">({def.unit}{def.higher_is_better ? <Icon name="up" className="ms-1 size-3.5" /> : <Icon name="down" className="ms-1 size-3.5" />})</span></span>}>
+            <Card key={def.id} title={<span>{testName(def.name, profile.locale)} <span className="font-normal text-muted">({def.unit}{def.higher_is_better ? <Icon name="up" className="ms-1 size-3.5" /> : <Icon name="down" className="ms-1 size-3.5" />})</span></span>}>
               <div className="grid gap-4 lg:grid-cols-5">
                 <div className="space-y-3 lg:col-span-2">
                   {bySide.map(({ side, summary: s }) => (

@@ -9,6 +9,7 @@ import { missingGuardianConsent } from "@/lib/minors";
 import type { TrainingSession } from "@/lib/types";
 import { OpenInjuriesCard, type OpenInjury } from "@/components/injury/OpenInjuriesCard";
 import { isoDaysAgo } from "./dates";
+import { testName, testProtocol } from "@/lib/test-names";
 
 export async function AthleteDashboard({ t }: { t: Dictionary }) {
   const { supabase, profile } = await requireProfile();
@@ -125,7 +126,7 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
                 const def = r.test_definitions as unknown as { name: string; unit: string; higher_is_better: boolean };
                 return (
                   <li key={r.id} className="flex justify-between gap-2">
-                    <span className="min-w-0"><bdi>{def.name}</bdi><span className="text-xs text-muted">{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`} · <span className="num whitespace-nowrap">{r.tested_on}</span></span></span>
+                    <span className="min-w-0"><bdi>{testName(def.name, profile.locale)}</bdi><span className="text-xs text-muted">{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`} · <span className="num whitespace-nowrap">{r.tested_on}</span></span></span>
                     <span className="num shrink-0 whitespace-nowrap font-medium">{bestTrial(r.trials as number[], def.higher_is_better)} {def.unit}</span>
                   </li>
                 );

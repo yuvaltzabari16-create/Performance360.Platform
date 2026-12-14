@@ -18,6 +18,7 @@ import { loadInjuries } from "@/lib/injury-data";
 import { addNote, deleteNote, endRelationship, setAthleteStatus } from "../actions";
 import { addToRoster, removeFromRoster } from "../../team/actions";
 import { todayIso } from "@/lib/today";
+import { testName, testProtocol } from "@/lib/test-names";
 
 export default async function AthletePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
@@ -165,7 +166,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   return (
                     <li key={`${r.def.id}${r.side}`} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                       <div>
-                        <div className="font-medium text-ink"><bdi>{r.def.name}</bdi>{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`}</div>
+                        <div className="font-medium text-ink"><bdi>{testName(r.def.name, profile.locale)}</bdi>{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`}</div>
                         <div className="text-xs text-muted">{r.date}{r.method && ` · ${r.method}`}</div>
                       </div>
                       <div className="text-end">

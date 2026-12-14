@@ -11,6 +11,7 @@ import { AlertsCard } from "@/components/dashboard/AlertsCard";
 import { staffAlerts } from "@/lib/alerts";
 import { isoDaysAgo } from "./dates";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { testName, testProtocol } from "@/lib/test-names";
 
 // All figures below are counted from the database; nothing is estimated or seeded.
 export async function CoachDashboard({ t }: { t: Dictionary }) {
@@ -138,7 +139,7 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
                     <li key={r.id} className="flex items-center justify-between py-2">
                       <div>
                         <Link href={`/testing?athlete=${r.athlete_id}`} className="font-medium hover:text-brand-700">{(r.athletes as unknown as { full_name: string }).full_name}</Link>
-                        <div className="text-xs text-muted"><bdi>{def.name}</bdi>{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`} · <span className="num whitespace-nowrap">{r.tested_on}</span></div>
+                        <div className="text-xs text-muted"><bdi>{testName(def.name, profile.locale)}</bdi>{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`} · <span className="num whitespace-nowrap">{r.tested_on}</span></div>
                       </div>
                       <span className="num shrink-0 whitespace-nowrap font-medium">{bestTrial(r.trials as number[], def.higher_is_better)} {def.unit}</span>
                     </li>
