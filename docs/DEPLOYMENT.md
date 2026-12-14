@@ -3,7 +3,10 @@
 Hosting: Netlify or Vercel for the Next.js app (section 2 for Vercel, section 2a for Netlify), Supabase for the database and sign-in. Follow the steps in order.
 Nothing here needs code changes.
 
-## 1. Supabase (already created: project `ioimovfpzgohjzwkshev`)
+## 1. Supabase (already created: project `bheprhssdyladsddalpy`, Performance360-v2, Frankfurt)
+
+The older project `ioimovfpzgohjzwkshev` (Singapore) is empty and not used. Point `NEXT_PUBLIC_SUPABASE_URL` at
+`https://bheprhssdyladsddalpy.supabase.co`.
 
 1. **Migrations.** `supabase/migrations/*.sql` have been applied to the live project, except the three
    functions that contain a `DELETE` statement. Run `supabase/manual/pending_delete_functions.sql` once in

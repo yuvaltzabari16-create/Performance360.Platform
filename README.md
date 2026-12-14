@@ -99,9 +99,11 @@ npm run dev
 In Supabase Auth settings, set the Site URL to your deployed domain and add
 `<site>/auth/callback` to the redirect URLs.
 
-The Supabase project `Performance360` (`https://ioimovfpzgohjzwkshev.supabase.co`)
-already has all migrations in `supabase/migrations` applied. Migration file names
-match the project's migration history, so `supabase db push` only sends new ones.
+The live Supabase project is `Performance360-v2` (`https://bheprhssdyladsddalpy.supabase.co`,
+Frankfurt, eu-central-1); the privacy policy states this location. Which migrations it has is tracked in
+`supabase/README.md`. Migration file names match the project's migration history, so `supabase db push` only
+sends new ones. An older project, `Performance360` (`ioimovfpzgohjzwkshev`, Singapore), holds the same tables
+with no data and is not used; checked on 14 December 2026.
 
 ## Tests
 
