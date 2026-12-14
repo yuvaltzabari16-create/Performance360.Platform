@@ -1,6 +1,6 @@
 {
   "byLicense": {
-    "MIT": 58,
+    "MIT": 59,
     "Apache-2.0": 18,
     "LGPL-3.0-or-later": 10,
     "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
@@ -154,47 +154,47 @@
     },
     {
       "name": "@next/env",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
       "name": "@next/swc-darwin-arm64",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
       "name": "@next/swc-darwin-x64",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
       "name": "@next/swc-linux-arm64-gnu",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
       "name": "@next/swc-linux-arm64-musl",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
       "name": "@next/swc-linux-x64-gnu",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
       "name": "@next/swc-linux-x64-musl",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
       "name": "@next/swc-win32-arm64-msvc",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
       "name": "@next/swc-win32-x64-msvc",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
@@ -444,7 +444,7 @@
     },
     {
       "name": "next",
-      "version": "15.5.28",
+      "version": "15.5.29",
       "license": "MIT"
     },
     {
@@ -461,6 +461,11 @@
       "name": "playwright-core",
       "version": "1.56.1",
       "license": "Apache-2.0"
+    },
+    {
+      "name": "postcss",
+      "version": "8.5.31",
+      "license": "MIT"
     },
     {
       "name": "react",
