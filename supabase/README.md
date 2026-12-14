@@ -49,3 +49,4 @@
 | `20261214100000_attachment_limits` (audit fix) | **pending: review, then apply** (after `20261213200000`, which creates `app_settings`) |
 | `20261214110000_login_throttle` (audit follow-up) | **pending: review, then apply** (the app works without it; sign-in limits start once it is applied) |
 | `20261214120000_rls_performance` (performance advisor) | **pending: review, then apply** (rewrites access rules in place and adds indexes; no change in who sees what) |
+| `20261214130000_no_anonymous_roles` (security advisor) | **pending: review, then apply** (the academy app is not affected: it never sets a role on profiles) |
