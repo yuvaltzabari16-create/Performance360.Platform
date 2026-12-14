@@ -29,6 +29,7 @@ The product has not been released publicly yet, so everything is under *Unreleas
 - **Phone layout**: on the home page the "Sign in" button ran off the screen at phone width (in English, and in Hebrew too); the header controls now wrap under the logo, and a decorative glow no longer widens the page. In the calendar on a phone, workout names were cut to two letters; each day now shows a coloured dot per workout (its status), and the day panel below lists the names in full.
 - **Next.js 15.5.29** (security fixes), with eslint-config-next to match. `npm audit --omit=dev` reports no vulnerabilities.
 - **Docs point to the Supabase project in use**: README and the deployment guide named the old, empty Singapore project; the live one is `bheprhssdyladsddalpy` (Frankfurt).
+- **Bot guard key**: without `BOT_GUARD_SECRET`, form tokens were signed with the public Supabase anon key, so they could be forged. The fallback is now derived from the server-only service-role key, and a warning is logged if neither is set. Set `BOT_GUARD_SECRET` on the live site anyway.
 
 ### Removed
 - **Wearables**: the Wearables page and menu entry, WHOOP connection and mock, Fitbit / WHOOP file import, the daily WHOOP sync, the wearables card on the athlete page, the wearables CSV export, the assistant's recovery questions and the privacy-policy text about them are gone (ADR 0007). GPS import is unchanged. The database tables stay in place, unused, so no stored data is deleted.
