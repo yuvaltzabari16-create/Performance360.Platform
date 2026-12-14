@@ -41,7 +41,7 @@ export function TrendChart({ data, series, unit, height = 220, reversed = false 
           )}
           <CartesianGrid stroke={GRID} strokeDasharray="3 4" vertical={false} />
           <XAxis dataKey="date" tick={{ fontSize: 11, fill: LABEL }} tickLine={false} axisLine={{ stroke: GRID }} />
-          <YAxis reversed={reversed} tick={{ fontSize: 11, fill: LABEL }} tickLine={false} axisLine={false} domain={["auto", "auto"]} unit={unit ? ` ${unit}` : undefined} width={64} />
+          <YAxis reversed={reversed} tick={{ fontSize: 11, fill: LABEL }} tickLine={false} axisLine={false} domain={["auto", "auto"]} tickCount={5} tickFormatter={(v: number) => String(Math.round(v * 100) / 100)} unit={unit ? ` ${unit}` : undefined} width={64} />
           <Tooltip
             cursor={{ stroke: GRID }}
             contentStyle={{ borderRadius: 12, border: "1px solid var(--color-line)", background: "var(--color-surface)", color: "var(--color-ink)", fontSize: 12, boxShadow: "var(--shadow-lift)" }}

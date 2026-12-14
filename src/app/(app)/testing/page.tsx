@@ -1,8 +1,10 @@
 import { Icon } from "@/components/ui/Icon";
+import { todayIso } from "@/lib/today";
+import { friendlyDate } from "@/lib/display-date";
 import { AttachmentsPanel } from "@/components/files/AttachmentsPanel";
 import { loadAttachments } from "@/lib/files/data";
 import Link from "next/link";
-import { Badge, ButtonLink, Card, EmptyState, FlashMessage, PageHeader, Table, Td } from "@/components/ui";
+import { Avatar, Badge, ButtonLink, Card, EmptyState, FlashMessage, PageHeader, Table, Td } from "@/components/ui";
 import { AutoSubmitSelect, ConfirmSubmit } from "@/components/ui/client";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { getMyAthleteId, requireProfile } from "@/lib/auth";
@@ -72,8 +74,8 @@ export default async function TestingPage({ searchParams }: { searchParams: Prom
               const def = r.test_definitions as unknown as { name: string; unit: string; higher_is_better: boolean };
               return (
                 <tr key={r.id}>
-                  <Td><span className="num">{r.tested_on}</span></Td>
-                  <Td><Link href={`/testing?athlete=${r.athlete_id}`} className="font-medium hover:text-brand-700">{(r.athletes as unknown as { full_name: string }).full_name}</Link></Td>
+                  <Td><span className="whitespace-nowrap">{friendlyDate(r.tested_on, profile.locale, todayIso())}</span></Td>
+                  <Td><Link href={`/testing?athlete=${r.athlete_id}`} className="flex items-center gap-2.5 font-medium hover:text-brand-700"><Avatar name={(r.athletes as unknown as { full_name: string }).full_name} size="sm" /><bdi>{(r.athletes as unknown as { full_name: string }).full_name}</bdi></Link></Td>
                   <Td><bdi>{testName(def.name, profile.locale)}</bdi>{r.side !== "both" && ` · ${tt.sides[r.side as "left" | "right"]}`}</Td>
                   <Td><span className="num font-medium">{bestTrial(r.trials as number[], def.higher_is_better)} {def.unit}</span></Td>
                   <Td className="text-ink-soft">{r.method ?? "—"}</Td>
@@ -205,7 +207,7 @@ export default async function TestingPage({ searchParams }: { searchParams: Prom
                     <tbody className="divide-y divide-line">
                       {[...rows].reverse().map((r) => (
                         <tr key={r.id}>
-                          <td className="num py-1.5">{r.tested_on} {r.is_baseline && <Badge tone="blue">{tt.baselineShort}</Badge>}</td>
+                          <td className="py-1.5"><span className="whitespace-nowrap">{friendlyDate(r.tested_on, profile.locale, todayIso())}</span> {r.is_baseline && <Badge tone="blue">{tt.baselineShort}</Badge>}</td>
                           <td>{tt.sides[r.side]}</td>
                           <td className="num text-ink-soft">{r.trials.join(" / ")}</td>
                           <td className="num font-medium">{bestTrial(r.trials, def.higher_is_better)}</td>

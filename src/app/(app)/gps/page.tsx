@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { todayIso } from "@/lib/today";
+import { friendlyDate } from "@/lib/display-date";
 import { ConnectionsCard } from "@/components/gps/ConnectionsCard";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { Badge, ButtonLink, Card, EmptyState, FlashMessage, PageHeader, Stat } from "@/components/ui";
@@ -68,7 +70,7 @@ export default async function GpsPage({ searchParams }: { searchParams: Promise<
         <div className="space-y-6">
           {latest && (
             <section aria-label={tg.last} className="space-y-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{tg.last} · <bdi>{latest.title}</bdi> · <span className="num">{latest.session_date}</span></h2>
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{tg.last} · <bdi>{latest.title}</bdi> · <span>{friendlyDate(latest.session_date, profile.locale, todayIso())}</span></h2>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Stat label={tg.kpiDistance} value={formatDistance(average(latestRows.map((m) => m.total_distance_m)))} />
                 <Stat label={tg.kpiHsr} value={formatDistance(average(latestRows.map((m) => m.hsr_distance_m)))} />
@@ -124,7 +126,7 @@ export default async function GpsPage({ searchParams }: { searchParams: Promise<
                     <div className="min-w-0">
                       <Link href={`/gps/${s.id}`} className="font-medium text-ink hover:text-brand-700"><bdi>{s.title}</bdi></Link>
                       <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
-                        <span className="num">{s.session_date}</span>
+                        <span>{friendlyDate(s.session_date, profile.locale, todayIso())}</span>
                         <Badge tone={s.kind === "match" ? "blue" : "gray"}>{tg.kinds[s.kind]}</Badge>
                         {s.is_sample && <Badge tone="amber">{tg.sampleBadge}</Badge>}
                         {!isAthlete && <span>{tg.athletes.replace("{n}", String(rows.length))}</span>}

@@ -177,12 +177,12 @@ export function FlashMessage({ error, ok, okText }: { error?: string; ok?: strin
 
 export function Table({ head, children }: { head: ReactNode[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-[22px] bg-surface/90 shadow-[var(--shadow-card)] ring-1 ring-line/60">
+    <div className="rise overflow-x-auto rounded-[22px] bg-surface/90 shadow-[var(--shadow-card)] ring-1 ring-line/60">
       <table className="min-w-full text-sm">
-        <thead className="border-b border-line/50 text-start text-xs font-medium uppercase tracking-wide text-muted">
+        <thead className="border-b border-line/50 text-start text-xs font-medium text-muted">
           <tr>{head.map((h, i) => <th key={i} className="px-4 py-2.5 text-start font-medium">{h}</th>)}</tr>
         </thead>
-        <tbody className="divide-y divide-line/50">{children}</tbody>
+        <tbody className="divide-y divide-line/50 [&>tr]:transition-colors [&>tr:hover]:bg-brand-500/[0.05]">{children}</tbody>
       </table>
     </div>
   );

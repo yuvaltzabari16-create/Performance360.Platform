@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { todayIso } from "@/lib/today";
+import { friendlyDate } from "@/lib/display-date";
 import { Badge, ButtonLink, Card, EmptyState, FlashMessage, PageHeader, Table, Td } from "@/components/ui";
 import { BarsChart } from "@/components/charts/BarsChart";
 import { getMyAthleteId, requireProfile } from "@/lib/auth";
@@ -74,7 +76,7 @@ function isoWeekStart(d: string) {
 }
 
 async function AthleteTraining({ sp }: { sp: Record<string, string | undefined> }) {
-  const { supabase, t } = await requireProfile();
+  const { supabase, t, profile } = await requireProfile();
   const tt = t.training;
   const athleteId = await getMyAthleteId();
   if (!athleteId) {
@@ -147,9 +149,9 @@ async function AthleteTraining({ sp }: { sp: Record<string, string | undefined> 
           {(completions ?? []).length === 0 ? <p className="text-sm text-muted">{tt.noHistory}</p> : (
             <ul className="divide-y divide-line text-sm">
               {(completions ?? []).slice(0, 10).map((c) => (
-                <li key={c.id} className="flex justify-between py-2">
+                <li key={c.id} className="row-hover flex justify-between gap-3 py-2">
                   <span>{(c.training_sessions as unknown as { title: string } | null)?.title ?? c.session_title ?? "—"}</span>
-                  <span className="num text-xs text-muted">{c.completed_on}{c.session_rpe != null && ` · RPE ${c.session_rpe}`}</span>
+                  <span className="text-xs text-muted">{friendlyDate(c.completed_on, profile.locale, todayIso())}{c.session_rpe != null && ` · RPE ${c.session_rpe}`}</span>
                 </li>
               ))}
             </ul>

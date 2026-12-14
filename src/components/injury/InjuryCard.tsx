@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { friendlyDate } from "@/lib/display-date";
 import { Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/client";
 import { Field, Input, Select, Textarea } from "@/components/ui";
@@ -80,7 +81,7 @@ export function InjuryCard({ injury, events, today, locale, t, back, professiona
           <h3 className="text-base font-semibold text-ink"><bdi>{title}</bdi></h3>
           <p className="mt-0.5 text-xs text-muted">
             {[ti.kinds[injury.kind as keyof typeof ti.kinds], injury.mechanism && ti.mechanisms[injury.mechanism as keyof typeof ti.mechanisms], injury.severity && ti.severities[injury.severity as keyof typeof ti.severities]].filter(Boolean).join(" · ")}
-            {" · "}<span className="num">{injury.injury_date}</span>
+            {" · "}<span>{friendlyDate(injury.injury_date, locale, today)}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -135,7 +136,7 @@ export function InjuryCard({ injury, events, today, locale, t, back, professiona
                   {ti.events[e.kind]}
                   {e.stage && (e.kind === "stage_changed" || e.kind === "cleared" || e.kind === "reopened") ? ` · ${ti.stages[e.stage]}` : ""}
                 </span>
-                <span className="num">{new Date(e.created_at).toLocaleDateString(locale)}</span>
+                <span>{friendlyDate(e.created_at.slice(0, 10), locale, today)}</span>
                 {e.author_name && <span><bdi>{fill(ti.by, { name: e.author_name })}</bdi>{e.author_role && ` · ${t.orgRoles[e.author_role as keyof typeof t.orgRoles] ?? ""}`}</span>}
               </div>
               {e.note && <p className="mt-0.5 whitespace-pre-line text-ink"><bdi>{e.note}</bdi></p>}

@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import { friendlyDate } from "@/lib/display-date";
 import Link from "next/link";
 import { Badge, Card, Checkbox, EmptyState, Field, FlashMessage, Input, PageHeader, Table, Td, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/client";
@@ -46,7 +47,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
 }
 
 async function AthleteReadiness({ sp, t }: { sp: Record<string, string | undefined>; t: Dictionary }) {
-  const { supabase } = await requireProfile();
+  const { supabase, profile } = await requireProfile();
   const tr = t.readiness;
   const athleteId = await getMyAthleteId();
   const { data } = athleteId
@@ -89,7 +90,7 @@ async function AthleteReadiness({ sp, t }: { sp: Record<string, string | undefin
               <ul className="divide-y divide-line text-sm">
                 {entries.slice(0, 14).map((e) => (
                   <li key={e.id} className="flex justify-between py-2">
-                    <span className="num">{e.entry_date}</span>
+                    <span>{friendlyDate(e.entry_date, profile.locale, today())}</span>
                     <span className="num text-ink-soft">{wellnessIndex(e) == null ? "—" : round(wellnessIndex(e)!, 1)}{e.sleep_hours != null && ` · ${e.sleep_hours}h`}{e.pain_reported && <Icon name="warning" className="ms-1 size-3.5" />}</span>
                   </li>
                 ))}

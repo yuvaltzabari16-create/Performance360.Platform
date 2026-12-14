@@ -1,4 +1,6 @@
 import { AttachmentsPanel } from "@/components/files/AttachmentsPanel";
+import { todayIso } from "@/lib/today";
+import { friendlyDate } from "@/lib/display-date";
 import { loadAttachments } from "@/lib/files/data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -43,7 +45,7 @@ export default async function GpsSessionPage({ params, searchParams }: { params:
     <>
       <PageHeader
         title={s.title}
-        subtitle={`${s.session_date} · ${tg.kinds[s.kind]}${s.duration_min ? ` · ${s.duration_min} ${tg.minutes}` : ""}`}
+        subtitle={`${friendlyDate(s.session_date, profile.locale, todayIso())} · ${tg.kinds[s.kind]}${s.duration_min ? ` · ${s.duration_min} ${tg.minutes}` : ""}`}
         crumbs={[{ href: "/gps", label: tg.back }]}
         actions={s.owner_id === user.id && (
           <form action={deleteGpsSession}>

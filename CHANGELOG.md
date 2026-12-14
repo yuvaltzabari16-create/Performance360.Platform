@@ -13,6 +13,9 @@ The product has not been released publicly yet, so everything is under *Unreleas
 - Avatars next to athletes in the readiness and recent-test lists.
 - Trend charts have a soft fill under the line, and grid and tooltip colours that follow light and dark.
 - Athlete home: a stronger "today's workout" card (it was white in dark mode), and only the next session has a solid button.
+- The same treatment on training, testing, readiness, GPS and injuries: friendly dates, avatars in the recent-tests table, and rows that react to the pointer. Table headers are no longer all capitals.
+- Calendar: English workout names in the Hebrew calendar are cut at the end of the name, and the full name shows on hover.
+- Chart axes show at most two decimals (readiness showed 3.9566…).
 
 ### Fixed (external audit, December 2026)
 - **Two-step verification enforced by the database**: for an account with a verified second factor, athlete, training, health and team data can only be read or changed with a token from after the code was entered (aal2). Before, only the app's pages checked it, so a stolen password was enough to call the API directly. Migration `20261213120000_mfa_in_database`.

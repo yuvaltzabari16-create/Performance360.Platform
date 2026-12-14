@@ -84,7 +84,7 @@ export function MonthGrid({ weeks, eventsByDate, selected, today, hrefFor, weekd
                   </span>
                 )}
                 {chips.slice(0, 3).map((c) => (
-                  <span key={c.key} className={cx("hidden truncate rounded-lg px-2 py-0.5 text-[11px] font-medium leading-4 ring-1 ring-inset sm:block", STATUS_TONE[c.status])}>
+                  <span key={c.key} dir="auto" title={c.title} className={cx("hidden truncate rounded-lg px-2 py-0.5 text-[11px] font-medium leading-4 ring-1 ring-inset sm:block", STATUS_TONE[c.status])}>
                     <bdi>{c.title}</bdi>{c.count > 1 ? ` · ${c.count}` : ""}
                   </span>
                 ))}
