@@ -19,6 +19,7 @@ import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import { amrFromAccessToken, signedInRecently } from "@/lib/auth-recent";
 import { reportError } from "@/lib/errors";
+import { flashPath } from "@/lib/security/flash-server";
 
 /** Checks a password on a throwaway client, so the signed-in session (and its two-step level) is untouched. */
 async function passwordMatches(email: string, password: string): Promise<boolean> {
@@ -147,10 +148,10 @@ export async function signup(formData: FormData) {
     },
   });
   // An already-registered address gets the same answer as a new one (no account enumeration).
-  if (revealsExistingAccount(error)) redirect(`/login?ok=${encodeURIComponent(t.auth.checkEmail)}&next=${encodeURIComponent(onboard)}`);
+  if (revealsExistingAccount(error)) redirect(flashPath(`/login?next=${encodeURIComponent(onboard)}`, "ok", t.auth.checkEmail));
   if (error) fail(back, reportError("(auth)", error.message, t));
   // With email confirmation enabled there is no session yet.
-  if (!data.session) redirect(`/login?ok=${encodeURIComponent(t.auth.checkEmail)}&next=${encodeURIComponent(onboard)}`);
+  if (!data.session) redirect(flashPath(`/login?next=${encodeURIComponent(onboard)}`, "ok", t.auth.checkEmail));
   redirect(onboard);
 }
 
@@ -165,7 +166,7 @@ export async function requestPasswordReset(formData: FormData) {
       redirectTo: `${await siteUrl()}/auth/callback?next=/auth/update-password`,
     });
   }
-  redirect(`/forgot-password?ok=${encodeURIComponent(t.auth.resetSent)}`);
+  redirect(flashPath("/forgot-password", "ok", t.auth.resetSent));
 }
 
 export async function updatePassword(formData: FormData) {
@@ -185,5 +186,5 @@ export async function updatePassword(formData: FormData) {
   if (error) fail("/auth/update-password", reportError("(auth)", error.message, t));
   // A new password ends every other session of this account (a stolen session stops working); this one stays.
   await supabase.auth.signOut({ scope: "others" });
-  redirect(`/settings?ok=${encodeURIComponent(t.auth.passwordUpdated)}`);
+  redirect(flashPath("/settings", "ok", t.auth.passwordUpdated));
 }

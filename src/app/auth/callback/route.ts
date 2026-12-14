@@ -5,6 +5,8 @@ import { safeNext } from "@/lib/forms";
 import { needsTermsAcceptance } from "@/lib/google";
 import { isLoginRole, matchesLoginRole } from "@/lib/login-roles";
 import type { OrgRole, UserRole } from "@/lib/types";
+import { flashPath } from "@/lib/security/flash-server";
+import { getCookieLocale, getDictionary } from "@/lib/i18n";
 
 // Handles email confirmation, magic links, password-reset links and the return from Google.
 export async function GET(request: NextRequest) {
@@ -21,7 +23,7 @@ export async function GET(request: NextRequest) {
   } else if (tokenHash && type) {
     ok = !(await supabase.auth.verifyOtp({ type, token_hash: tokenHash })).error;
   }
-  if (!ok) return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent("The link is invalid or has expired.")}`);
+  if (!ok) return NextResponse.redirect(`${origin}${flashPath("/login", "error", getDictionary(await getCookieLocale()).auth.linkInvalid)}`);
 
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user;
@@ -36,7 +38,7 @@ export async function GET(request: NextRequest) {
     const as = searchParams.get("as");
     if (isLoginRole(as) && prof?.role && !matchesLoginRole(as, prof.role as UserRole, (member?.org_role as OrgRole | null) ?? null)) {
       await supabase.auth.signOut();
-      return NextResponse.redirect(`${origin}/login?as=${as}&error=${encodeURIComponent("This account does not match the login option you chose. Pick the matching option, or sign in with \"Any account\".")}`);
+      return NextResponse.redirect(`${origin}${flashPath(`/login?as=${as}`, "error", getDictionary(await getCookieLocale()).auth.loginOptionMismatch)}`);
     }
     // Two-step verification applies to Google sign-ins too.
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();

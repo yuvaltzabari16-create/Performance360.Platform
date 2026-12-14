@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { flashPath } from "@/lib/security/flash-server";
 
 // Form helpers for server actions. Values arrive as strings from FormData;
 // these normalise them before the database validates them again.
@@ -60,10 +61,10 @@ export function isUuid(v: string | null | undefined): v is string {
 
 /** Redirect back with a message shown by <FlashMessage>. */
 export function fail(path: string, message: string): never {
-  redirect(`${path}${path.includes("?") ? "&" : "?"}error=${encodeURIComponent(message)}`);
+  redirect(flashPath(path, "error", message));
 }
 export function done(path: string, message = "saved"): never {
-  redirect(`${path}${path.includes("?") ? "&" : "?"}ok=${encodeURIComponent(message)}`);
+  redirect(flashPath(path, "ok", message));
 }
 
 /** Only allow same-site relative redirects (prevents open redirects). */

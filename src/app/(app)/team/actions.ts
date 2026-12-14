@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/auth";
 import { done, fail, oneOf, safeNext, str, uuid } from "@/lib/forms";
 import { ORG_ROLES } from "@/lib/types";
 import { reportError } from "@/lib/errors";
+import { flashPath } from "@/lib/security/flash-server";
 
 const errorText = (message: string, fallback: string, lastDirector: string) =>
   message.includes("at least one director") ? lastDirector : message.includes("not allowed") || message.includes("only the director") ? fallback : null;
@@ -62,7 +63,7 @@ export async function leaveTeam() {
   const { error } = await supabase.rpc("remove_org_member", { p_user: user.id });
   if (error) fail("/team", errorText(error.message, t.common.notAllowed, t.team.lastDirector) ?? reportError("team", error.message, t));
   revalidatePath("/", "layout");
-  redirect(`/dashboard?ok=${encodeURIComponent(t.team.left)}`);
+  redirect(flashPath("/dashboard", "ok", t.team.left));
 }
 
 export async function addToRoster(formData: FormData) {
@@ -102,7 +103,7 @@ export async function joinTeamExisting(formData: FormData) {
   if (error) fail(back, reportError("(app)/team", error.message, t));
   revalidatePath("/", "layout");
   switch (data as string) {
-    case "joined": redirect(`/team?ok=${encodeURIComponent(t.team.joined)}`);
+    case "joined": redirect(flashPath("/team", "ok", t.team.joined));
     case "already_member": fail(back, t.onboarding.alreadyMember);
     case "not_allowed": fail(back, t.onboarding.notAllowed);
     default: fail(back, t.onboarding.invalidStaffCode);

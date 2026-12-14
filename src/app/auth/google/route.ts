@@ -4,6 +4,8 @@ import { safeNext } from "@/lib/forms";
 import { googleLoginEnabled } from "@/lib/google";
 import { isLoginRole } from "@/lib/login-roles";
 import { siteUrl } from "@/lib/site";
+import { flashPath } from "@/lib/security/flash-server";
+import { getCookieLocale, getDictionary } from "@/lib/i18n";
 
 // Starts "Continue with Google". It is a plain link (GET), not a form post, so the browser may follow the redirect to Google.
 export async function GET(request: NextRequest) {
@@ -19,6 +21,6 @@ export async function GET(request: NextRequest) {
     provider: "google",
     options: { redirectTo: callback.toString(), queryParams: { prompt: "select_account" } },
   });
-  if (error || !data.url) return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent("Google sign-in is not available right now.")}`);
+  if (error || !data.url) return NextResponse.redirect(`${origin}${flashPath("/login", "error", getDictionary(await getCookieLocale()).auth.googleUnavailable)}`);
   return NextResponse.redirect(data.url);
 }

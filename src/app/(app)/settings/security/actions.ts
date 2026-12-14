@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { done, fail, isUuid, oneOf, str } from "@/lib/forms";
 import { IDLE_COOKIE, IDLE_OPTIONS } from "@/lib/security/idle";
+import { flashPath } from "@/lib/security/flash-server";
 
 // Server actions for the Settings → Security area. Each action re-checks who is calling.
 
@@ -45,7 +46,7 @@ export async function deleteAccount(formData: FormData) {
   const { error } = await supabase.rpc("delete_my_account");
   if (error) fail(SETTINGS, error.message.includes("last_director") ? ts.deleteLastDirector : t.common.error);
   await supabase.auth.signOut();
-  redirect(`/login?ok=${encodeURIComponent(ts.deleted)}`);
+  redirect(flashPath("/login", "ok", ts.deleted));
 }
 
 /** Saves the automatic sign-out choice for this browser. */

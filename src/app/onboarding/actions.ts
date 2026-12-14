@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { fail, safeNext, str } from "@/lib/forms";
 import { INDEPENDENT_ROLES, type UserRole } from "@/lib/types";
 import { reportError } from "@/lib/errors";
+import { flashPath } from "@/lib/security/flash-server";
 
 /** Athlete and Personal Trainer (independent practitioner) accounts. */
 export async function completeOnboarding(formData: FormData) {
@@ -32,7 +33,7 @@ export async function createTeam(formData: FormData) {
   if (!name || !fullName) fail(back, t.common.required);
   const { error } = await supabase.rpc("create_organization", { p_name: name, p_sport: str(formData, "sport", 80), p_full_name: fullName });
   if (error) fail(back, reportError("onboarding", error.message, t));
-  redirect(`/team?ok=${encodeURIComponent(t.team.created)}`);
+  redirect(flashPath("/team", "ok", t.team.created));
 }
 
 /** Team staff joining with a single-use invitation code. */
@@ -46,7 +47,7 @@ export async function joinTeam(formData: FormData) {
   if (error) fail(back, reportError("onboarding", error.message, t));
   switch (data as string) {
     case "joined":
-      redirect(`/dashboard?ok=${encodeURIComponent(t.team.joined)}`);
+      redirect(flashPath("/dashboard", "ok", t.team.joined));
     case "already_member":
       fail(back, t.onboarding.alreadyMember);
     case "not_allowed":

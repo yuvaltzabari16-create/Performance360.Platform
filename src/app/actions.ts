@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/forms";
 import { getSession } from "@/lib/auth";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme/theme";
+import { flashPath } from "@/lib/security/flash-server";
 
 export async function setLocale(formData: FormData) {
   const locale = formData.get("locale") === "he" ? "he" : "en";
@@ -52,5 +53,5 @@ export async function signOutIdle() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   const { t } = await getSession();
-  redirect(`/login?ok=${encodeURIComponent(t.settings.idleSignedOut)}`);
+  redirect(flashPath("/login", "ok", t.settings.idleSignedOut));
 }
