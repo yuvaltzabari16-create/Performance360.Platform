@@ -30,6 +30,7 @@ The product has not been released publicly yet, so everything is under *Unreleas
 - **Next.js 15.5.29** (security fixes), with eslint-config-next to match. `npm audit --omit=dev` reports no vulnerabilities.
 - **Docs point to the Supabase project in use**: README and the deployment guide named the old, empty Singapore project; the live one is `bheprhssdyladsddalpy` (Frankfurt).
 - **Bot guard key**: without `BOT_GUARD_SECRET`, form tokens were signed with the public Supabase anon key, so they could be forged. The fallback is now derived from the server-only service-role key, and a warning is logged if neither is set. Set `BOT_GUARD_SECRET` on the live site anyway.
+- **"Too many requests" page**: when the request limit is hit, visitors now get a short page in their language (Hebrew right to left, or English), with how long to wait and a link home, instead of a blank page with one English line. The page carries its own strict CSP and no scripts.
 
 ### Removed
 - **Wearables**: the Wearables page and menu entry, WHOOP connection and mock, Fitbit / WHOOP file import, the daily WHOOP sync, the wearables card on the athlete page, the wearables CSV export, the assistant's recovery questions and the privacy-policy text about them are gone (ADR 0007). GPS import is unchanged. The database tables stay in place, unused, so no stored data is deleted.

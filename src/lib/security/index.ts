@@ -3,6 +3,7 @@ import { buildCsp, generateNonce, staticSecurityHeaders } from "./headers";
 import { httpsUrl, isHttps, needsHttpsRedirect } from "./https";
 import { ruleFor, rateLimitDisabled } from "./policy";
 import { MemoryRateLimiter, clientIp } from "./rate-limit";
+import { TOO_MANY_CSP, langFor, tooManyRequestsHtml } from "./too-many";
 
 const limiter = new MemoryRateLimiter();
 
@@ -19,9 +20,16 @@ export function guardRequest(request: NextRequest): NextResponse | null {
   if (!rateLimitDisabled()) {
     const result = limiter.hit(clientIp(request.headers), ruleFor(request.method, request.nextUrl.pathname));
     if (!result.allowed) {
-      return new NextResponse("Too many requests. Please wait a moment and try again.", {
+      const lang = langFor(request.cookies.get("p360-locale")?.value, request.headers.get("accept-language"));
+      return new NextResponse(tooManyRequestsHtml(lang, result.retryAfterSec), {
         status: 429,
-        headers: { "Retry-After": String(result.retryAfterSec), "Cache-Control": "no-store" },
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": TOO_MANY_CSP,
+          "X-Content-Type-Options": "nosniff",
+          "Retry-After": String(result.retryAfterSec),
+          "Cache-Control": "no-store",
+        },
       });
     }
   }
