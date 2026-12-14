@@ -9,7 +9,7 @@ import { missingGuardianConsent } from "@/lib/minors";
 import type { TrainingSession } from "@/lib/types";
 import { OpenInjuriesCard, type OpenInjury } from "@/components/injury/OpenInjuriesCard";
 import { isoDaysAgo } from "./dates";
-import { testName, testProtocol } from "@/lib/test-names";
+import { testName } from "@/lib/test-names";
 
 export async function AthleteDashboard({ t }: { t: Dictionary }) {
   const { supabase, profile } = await requireProfile();

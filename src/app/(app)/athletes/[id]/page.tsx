@@ -18,7 +18,7 @@ import { loadInjuries } from "@/lib/injury-data";
 import { addNote, deleteNote, endRelationship, setAthleteStatus } from "../actions";
 import { addToRoster, removeFromRoster } from "../../team/actions";
 import { todayIso } from "@/lib/today";
-import { testName, testProtocol } from "@/lib/test-names";
+import { testName } from "@/lib/test-names";
 
 export default async function AthletePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;

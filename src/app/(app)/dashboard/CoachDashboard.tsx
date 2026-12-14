@@ -11,7 +11,7 @@ import { AlertsCard } from "@/components/dashboard/AlertsCard";
 import { staffAlerts } from "@/lib/alerts";
 import { isoDaysAgo } from "./dates";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { testName, testProtocol } from "@/lib/test-names";
+import { testName } from "@/lib/test-names";
 
 // All figures below are counted from the database; nothing is estimated or seeded.
 export async function CoachDashboard({ t }: { t: Dictionary }) {

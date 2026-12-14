@@ -12,7 +12,7 @@ import type { TestDefinition, TestResult } from "@/lib/types";
 import { round } from "@/lib/units";
 import { deleteResult } from "./actions";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { testName, testProtocol } from "@/lib/test-names";
+import { testName } from "@/lib/test-names";
 
 export const metadata = { title: "Testing" };
 

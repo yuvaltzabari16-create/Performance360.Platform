@@ -6,7 +6,7 @@ import { requireProfessional } from "@/lib/auth";
 import { TEST_CATEGORIES } from "@/lib/catalog";
 import type { TestDefinition } from "@/lib/types";
 import { createBattery, deleteBattery } from "../actions";
-import { testName, testProtocol } from "@/lib/test-names";
+import { testName } from "@/lib/test-names";
 
 export const metadata = { title: "Test batteries" };
 
