@@ -15,6 +15,7 @@ import type { OrgRole, UserRole } from "@/lib/types";
 import { verifyBotGuard } from "@/lib/security/bot-guard";
 import { clientIp } from "@/lib/security/rate-limit";
 import { headers } from "next/headers";
+import { loginAllowed, recordLogin } from "@/lib/security/login-throttle";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import { amrFromAccessToken, signedInRecently } from "@/lib/auth-recent";
@@ -43,8 +44,11 @@ export async function login(formData: FormData) {
   const next = safeNext(str(formData, "next", 500));
   if (!email || typeof password !== "string" || !password) fail(`/login?next=${encodeURIComponent(next)}`, t.auth.invalidCredentials);
   await requireHuman(formData, `/login?next=${encodeURIComponent(next)}`, t.auth.botBlocked);
+  const ip = clientIp(await headers());
+  if (!(await loginAllowed(email!, ip))) fail(`/login?next=${encodeURIComponent(next)}`, t.auth.loginLocked);
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({ email: email!, password: password as string });
+  await recordLogin(email!, ip, !error);
   if (error) fail(`/login?next=${encodeURIComponent(next)}`, t.auth.invalidCredentials);
   await finishSignIn(supabase, str(formData, "as", 30) ?? "", next, t);
 }

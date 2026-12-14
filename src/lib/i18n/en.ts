@@ -138,6 +138,7 @@ const en = {
     mfaCancel: "Sign out",
     botBlocked: "We couldn't verify this form. Please reload the page and try again.",
     invalidCredentials: "Email or password is incorrect.",
+    loginLocked: "Too many wrong passwords for this account. Wait 15 minutes, or reset your password.",
     passwordRule: "At least 8 characters.",
     google: "Continue with Google",
     or: "or",

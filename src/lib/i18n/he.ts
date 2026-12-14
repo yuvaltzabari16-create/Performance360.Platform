@@ -140,6 +140,7 @@ const he: Dictionary = {
     mfaCancel: "התנתקות",
     botBlocked: "לא הצלחנו לאמת את הטופס. יש לרענן את העמוד ולנסות שוב.",
     invalidCredentials: "האימייל או הסיסמה שגויים.",
+    loginLocked: "יותר מדי סיסמאות שגויות לחשבון הזה. המתינו 15 דקות, או אפסו את הסיסמה.",
     passwordRule: "לפחות 8 תווים.",
     google: "המשך עם Google",
     or: "או",

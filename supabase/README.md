@@ -47,3 +47,4 @@
 | `20261213200000_billing_hardening` (audit fix) | **pending: review, then apply** (and deploy the app right after: the webhook sends the event time) |
 | `20261213210000_app_today` (audit fix) | **pending: review, then apply** (after `20261213200000`, which creates `app_settings`) |
 | `20261214100000_attachment_limits` (audit fix) | **pending: review, then apply** (after `20261213200000`, which creates `app_settings`) |
+| `20261214110000_login_throttle` (audit follow-up) | **pending: review, then apply** (the app works without it; sign-in limits start once it is applied) |
