@@ -12,6 +12,8 @@ import { isoDaysAgo } from "./dates";
 import { testName } from "@/lib/test-names";
 import { friendlyDate, longDate, partOfDay } from "@/lib/display-date";
 import { appHour } from "@/lib/today";
+import { QuickCheckIn } from "@/components/readiness/QuickCheckIn";
+import { checkInStreak } from "@/lib/decision";
 
 export async function AthleteDashboard({ t }: { t: Dictionary }) {
   const { supabase, profile } = await requireProfile();
@@ -35,16 +37,19 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
     );
   }
 
-  const [{ data: me }, { data: assignments }, { data: todayEntry }, { data: completions }, { data: notes }, { data: tests }, { data: rels }, { data: injuries }] = await Promise.all([
+  const [{ data: me }, { data: assignments }, { data: recentCheckIns }, { data: completions }, { data: notes }, { data: tests }, { data: rels }, { data: injuries }] = await Promise.all([
     supabase.from("athletes").select("short_term_goals, long_term_goals, date_of_birth, guardian_consent_at, guardian_consent_source").eq("id", athleteId).single(),
     supabase.from("program_assignments").select("program_id, start_date, training_programs(title)").eq("athlete_id", athleteId).eq("status", "active"),
-    supabase.from("readiness_entries").select("id").eq("athlete_id", athleteId).eq("entry_date", today).maybeSingle(),
+    supabase.from("readiness_entries").select("entry_date").eq("athlete_id", athleteId).gte("entry_date", isoDaysAgo(90)).order("entry_date", { ascending: false }),
     supabase.from("workout_completions").select("session_id, status").eq("athlete_id", athleteId),
     supabase.from("athlete_notes").select("id, body, created_at").eq("athlete_id", athleteId).eq("shared_with_athlete", true).order("created_at", { ascending: false }).limit(3),
     supabase.from("test_results").select("id, tested_on, side, trials, test_definitions(name, unit, higher_is_better)").eq("athlete_id", athleteId).order("tested_on", { ascending: false }).limit(5),
     supabase.from("coach_athlete_relationships").select("id").eq("athlete_id", athleteId).eq("status", "active"),
     supabase.from("injuries").select("id, athlete_id, body_area, stage, injury_date").eq("athlete_id", athleteId).eq("status", "open").order("injury_date", { ascending: true }).limit(5),
   ]);
+  const checkInDates = (recentCheckIns ?? []).map((e) => e.entry_date as string);
+  const todayEntry = checkInDates.includes(today);
+  const streak = checkInStreak(checkInDates, today);
   const programIds = (assignments ?? []).map((a) => a.program_id);
   const { data: sessions } = programIds.length
     ? await supabase.from("training_sessions").select("*").in("program_id", programIds).order("week_number").order("day_number").limit(200)
@@ -67,6 +72,7 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
           <ButtonLink variant="secondary" href={`/athletes/${athleteId}/edit`}>{t.minors.fixLink}</ButtonLink>
         </div>
       )}
+      {!todayEntry && <QuickCheckIn today={today} streak={streak} t={t} />}
       <section aria-label={td.todayWorkout} className="rise relative mb-6 overflow-hidden rounded-[22px] bg-gradient-to-br from-brand-100 via-brand-50 to-surface p-5 shadow-[var(--shadow-card)] ring-1 ring-brand-200/70 sm:p-6">
         <span aria-hidden className="pointer-events-none absolute -end-10 -top-12 size-44 rounded-full bg-brand-300/25 blur-2xl" />
         <h2 className="relative flex items-center gap-2 text-[15px] font-semibold text-brand-800"><span className="grid size-8 place-items-center rounded-xl bg-brand-500 text-on-brand"><Icon name="play" filled className="size-3.5" /></span>{td.todayWorkout}</h2>
@@ -112,9 +118,15 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
           )}
         </Card>
         {(injuries ?? []).length > 0 && <OpenInjuriesCard injuries={injuries as OpenInjury[]} today={today} t={t} href="/injuries" showAthlete={false} />}
-        <Card title={td.checkInToday}>
-          {todayEntry ? <p className="flex items-center gap-1.5 text-sm text-brand-800"><Icon name="check" /> {td.checkInDone}</p> : <ButtonLink href="/readiness">{td.checkInCta}</ButtonLink>}
-        </Card>
+        {todayEntry && (
+          <Card title={td.checkInToday}>
+            <div className="space-y-2">
+              <p className="flex items-center gap-1.5 text-sm text-brand-800"><Icon name="check" /> {td.checkInDone}</p>
+              <p className="num text-2xl font-bold tracking-tight text-ink">{streak > 1 ? td.streak.replace("{n}", String(streak)) : td.streakOne}</p>
+              <Link className="text-xs text-brand-700 hover:underline" href="/readiness">{t.readiness.updateToday}</Link>
+            </div>
+          </Card>
+        )}
         <Card title={td.myGoals}>
           {!me?.short_term_goals && !me?.long_term_goals ? <p className="text-sm text-muted">{td.noGoals}</p> : (
             <div className="space-y-3 text-sm">

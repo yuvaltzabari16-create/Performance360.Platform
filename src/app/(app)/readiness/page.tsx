@@ -10,6 +10,9 @@ import { readinessFlag, wellnessIndex } from "@/lib/metrics";
 import type { ReadinessEntry } from "@/lib/types";
 import { round } from "@/lib/units";
 import { submitReadiness } from "./actions";
+import { ScaleInput } from "@/components/readiness/ScaleInput";
+import { decideToday, type DecisionKind } from "@/lib/decision";
+import { reasonText } from "@/components/dashboard/TodayDecisions";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { todayIso } from "@/lib/today";
 
@@ -17,22 +20,7 @@ export const metadata = { title: "Readiness" };
 
 const today = () => todayIso();
 
-function ScaleInput({ name, label, hint, value }: { name: string; label: string; hint: string; value: number | null | undefined }) {
-  return (
-    <fieldset>
-      <legend className="text-sm font-medium text-ink">{label}</legend>
-      <p className="mb-1.5 text-xs text-muted">{hint}</p>
-      <div className="flex gap-1.5">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <label key={n} className="relative flex-1">
-            <input type="radio" name={name} value={n} defaultChecked={value === n} className="peer absolute inset-0 size-full cursor-pointer opacity-0" />
-            <span className="num flex h-10 cursor-pointer items-center justify-center rounded-xl bg-canvas/80 text-[15px] font-medium ring-1 ring-inset ring-line peer-checked:ring-brand-600 peer-checked:bg-brand-600 peer-checked:text-on-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand-300">{n}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
+const kindTone = { talk: "red", adjust: "amber", go: "green", unknown: "gray" } as const;
 
 /** Flag uses the athlete's own recent history; pain reports are always surfaced. */
 function flagFor(entry: ReadinessEntry, history: ReadinessEntry[]) {
@@ -108,10 +96,12 @@ async function CoachReadiness({ sp, t }: { sp: Record<string, string | undefined
   const tr = t.readiness;
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : today();
   const since = new Date(new Date(date + "T00:00:00Z").getTime() - 21 * 86400000).toISOString().slice(0, 10);
-  const [{ data: athletes }, { data: entriesData }] = await Promise.all([
+  const [{ data: athletes }, { data: entriesData }, { data: injuryRows }] = await Promise.all([
     supabase.from("athletes").select("id, full_name, sport, team_name").eq("status", "active").order("full_name").limit(500),
     fetchAll((from, to) => supabase.from("readiness_entries").select("*").gte("entry_date", since).lte("entry_date", date).order("entry_date", { ascending: false }).order("id").range(from, to)),
+    fetchAll((from, to) => supabase.from("injuries").select("athlete_id, stage").eq("status", "open").order("id").range(from, to)),
   ]);
+  const injuryOf = new Map(((injuryRows ?? []) as { athlete_id: string; stage: string | null }[]).map((i) => [i.athlete_id, i]));
   const entries = (entriesData ?? []) as ReadinessEntry[];
   const byAthlete = new Map<string, ReadinessEntry[]>();
   entries.forEach((e) => byAthlete.set(e.athlete_id, [...(byAthlete.get(e.athlete_id) ?? []), e]));
@@ -119,9 +109,11 @@ async function CoachReadiness({ sp, t }: { sp: Record<string, string | undefined
   const rows = (athletes ?? []).map((a) => {
     const hist = byAthlete.get(a.id) ?? [];
     const todayEntry = hist.find((e) => e.entry_date === date) ?? null;
-    return { a, entry: todayEntry, index: todayEntry ? wellnessIndex(todayEntry) : null, flagged: todayEntry ? flagFor(todayEntry, hist) : false };
+    const decision = decideToday({ entries: hist, today: date, injury: injuryOf.get(a.id) ?? null });
+    return { a, entry: todayEntry, index: todayEntry ? wellnessIndex(todayEntry) : null, flagged: todayEntry ? flagFor(todayEntry, hist) : false, decision };
   });
-  rows.sort((x, y) => Number(y.flagged) - Number(x.flagged) || Number(!!y.entry) - Number(!!x.entry) || x.a.full_name.localeCompare(y.a.full_name));
+  const rank: Record<DecisionKind, number> = { talk: 0, adjust: 1, go: 2, unknown: 3 };
+  rows.sort((x, y) => rank[x.decision.kind] - rank[y.decision.kind] || x.a.full_name.localeCompare(y.a.full_name));
   const submitted = rows.filter((r) => r.entry).length;
 
   return (
@@ -131,13 +123,13 @@ async function CoachReadiness({ sp, t }: { sp: Record<string, string | undefined
         <Input type="date" name="date" defaultValue={date} aria-label={t.common.date} />
         <button className="rounded-lg border border-line bg-surface px-3 text-sm hover:bg-canvas" type="submit">{t.common.view}</button>
       </form>
-      <p className="mb-4 text-xs text-muted">{tr.indexHelp} {tr.flagHelp}</p>
+      <p className="mb-4 text-xs text-muted">{tr.indexHelp} {t.dashboard.decisions.sub}</p>
       {rows.length === 0 ? (
         <EmptyState title={t.athletes.empty} body={t.athletes.emptyHelp} />
       ) : (
-        <Table head={[t.common.name, tr.index, tr.sleepHours, tr.fatigue, tr.soreness, tr.stress, t.common.status]}>
-          {rows.map(({ a, entry, index, flagged }) => (
-            <tr key={a.id} className={flagged ? "bg-amber-50/50" : undefined}>
+        <Table head={[t.common.name, tr.index, tr.sleepHours, tr.fatigue, tr.soreness, tr.stress, t.dashboard.decisions.column]}>
+          {rows.map(({ a, entry, index, decision }) => (
+            <tr key={a.id}>
               <Td>
                 <Link href={`/athletes/${a.id}`} className="font-medium hover:text-brand-700">{a.full_name}</Link>
                 {(a.team_name || a.sport) && <div className="text-xs text-muted">{a.team_name ?? a.sport}</div>}
@@ -148,8 +140,10 @@ async function CoachReadiness({ sp, t }: { sp: Record<string, string | undefined
               <Td><span className="num">{entry?.soreness ?? "—"}</span></Td>
               <Td><span className="num">{entry?.stress ?? "—"}</span></Td>
               <Td>
-                {!entry ? <Badge>{tr.missing}</Badge> : flagged ? <Badge tone="amber">{tr.flagged}{entry.pain_reported && <Icon name="warning" className="ms-1 size-3.5" />}</Badge> : <Badge tone="green"><Icon name="check" className="size-3.5" /></Badge>}
-                {entry?.pain_notes && <div className="mt-1 text-xs text-amber-900">{entry.pain_notes}</div>}
+                {!entry && decision.kind === "unknown" ? <Badge>{tr.missing}</Badge> : <Badge tone={kindTone[decision.kind]}>{t.dashboard.decisions.kinds[decision.kind]}</Badge>}
+                {decision.reasons.filter((r) => r.code !== "no_checkin").length > 0 && (
+                  <div className="mt-1 max-w-64 text-xs text-ink-soft"><bdi>{decision.reasons.filter((r) => r.code !== "no_checkin").map((r) => reasonText(r, t.dashboard.decisions)).join(" · ")}</bdi></div>
+                )}
               </Td>
             </tr>
           ))}

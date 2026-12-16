@@ -13,9 +13,11 @@ const scale = (fd: FormData, key: string) => {
 
 export async function submitReadiness(formData: FormData) {
   const { supabase, t } = await requireAthlete();
+  // The quick check-in on the home screen sends people back there; anything else goes to /readiness.
+  const back = formData.get("back") === "/dashboard" ? "/dashboard" : "/readiness";
   // Creates the athlete's own record on first use (no-op if it exists).
   const { data: athleteId, error: ensureError } = await supabase.rpc("ensure_my_athlete_record");
-  if (ensureError || !athleteId) fail("/readiness", t.common.error);
+  if (ensureError || !athleteId) fail(back, t.common.error);
   const sleep = num(formData, "sleep_hours");
   const entryDate = str(formData, "entry_date", 10) ?? todayIso();
   const { error } = await supabase.from("readiness_entries").upsert(
@@ -35,8 +37,8 @@ export async function submitReadiness(formData: FormData) {
     },
     { onConflict: "athlete_id,entry_date" },
   );
-  if (error) fail("/readiness", reportError("(app)/readiness", error.message, t));
+  if (error) fail(back, reportError("(app)/readiness", error.message, t));
   revalidatePath("/readiness");
   revalidatePath("/dashboard");
-  done("/readiness", t.readiness.submitted);
+  done(back, t.readiness.submitted);
 }
