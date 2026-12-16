@@ -81,7 +81,7 @@ const T = {
     stage: { rest: "מנוחה", rehab: "שיקום", running: "ריצה", modified: "אימון מותאם", full: "אימון מלא", cleared: "אושר" } as Record<string, string>,
     ratioLabel: { high: "גבוה מהרגיל", ok: "בטווח הרגיל", low: "נמוך מהרגיל", unknown: "אין עדיין מספיק היסטוריה" } as Record<string, string>,
     alert: { workload_high: (v: number) => `יחס עומס ${v} (מעל ${HIGH_RATIO})`, workload_low: (v: number) => `יחס עומס ${v} (מתחת ל-${LOW_RATIO})`, recovery_low: (v: number) => `התאוששות משותפת ${v}% (מתחת ל-${LOW_RECOVERY}%)` } as Record<AlertKind, (v: number) => string>,
-    h: { summary: "הסקירה שלכם", workload: "עומס אימונים", readiness: "שאלוני רווחה", injuries: "פציעות", alerts: "מה דורש תשומת לב" },
+    h: { summary: "הסקירה שלכם", workload: "עומס אימונים", readiness: "שאלוני מוכנות", injuries: "פציעות", alerts: "מה דורש תשומת לב" },
   },
 } as const;
 
@@ -119,8 +119,8 @@ function athleteReadiness(d: PersonalData, lang: Lang): string[] {
   const avg = priorVals.length ? priorVals.reduce((a, b) => a + b, 0) / priorVals.length : null;
   const out: string[] = [];
   out.push(lang === "he"
-    ? `השאלון האחרון הוא מ-${latest.date}: מדד רווחה **${idx == null ? "—" : r1(idx)}** מתוך 5${avg != null ? ` (הממוצע האחרון שלכם ${r1(avg)})` : ""}.`
-    : `Your latest check-in is from ${latest.date}: wellness index **${idx == null ? "—" : r1(idx)}** out of 5${avg != null ? ` (your recent average is ${r1(avg)})` : ""}.`);
+    ? `השאלון האחרון הוא מ-${latest.date}: מדד מוכנות **${idx == null ? "—" : r1(idx)}** מתוך 5${avg != null ? ` (הממוצע האחרון שלכם ${r1(avg)})` : ""}.`
+    : `Your latest check-in is from ${latest.date}: readiness score **${idx == null ? "—" : r1(idx)}** out of 5${avg != null ? ` (your recent average is ${r1(avg)})` : ""}.`);
   if (flagged) out.push(lang === "he" ? "זה נמוך בבירור מהממוצע שלכם, ולכן הצוות מקבל סימון. כדאי לספר להם מה קורה." : "That is clearly below your own average, so staff get a flag. It helps to tell them what is going on.");
   if (latest.pain) out.push(lang === "he" ? "דיווחתם על כאב. אם הוא נמשך או מחמיר, פנו לפיזיותרפיסט או לרופא." : "You reported pain. If it persists or gets worse, see your physiotherapist or a doctor.");
   if (latest.date !== d.today) out.push(lang === "he" ? "עוד לא מילאתם את השאלון של היום." : "You haven't filled in today's check-in yet.");
@@ -185,7 +185,7 @@ function staffReadiness(d: PersonalData, lang: Lang): string[] {
   const missing = d.roster.filter((id) => !done.has(id)).map((id) => name(d, id));
   const out: string[] = [];
   out.push(lang === "he" ? `מילאו שאלון היום: ${done.size} מתוך ${d.roster.length || done.size}.` : `Checked in today: ${done.size} of ${d.roster.length || done.size}.`);
-  out.push(flagged.length ? (lang === "he" ? "מסומנים היום:" : "Flagged today:") : (lang === "he" ? "אין סימוני רווחה היום." : "No wellness flags today."));
+  out.push(flagged.length ? (lang === "he" ? "מסומנים היום:" : "Flagged today:") : (lang === "he" ? "אין סימוני מוכנות היום." : "No readiness flags today."));
   out.push(...flagged.slice(0, 12));
   if (missing.length) out.push(lang === "he" ? `עוד לא מילאו: ${missing.slice(0, 15).join(", ")}${missing.length > 15 ? ` ועוד ${missing.length - 15}` : ""}.` : `Not yet checked in: ${missing.slice(0, 15).join(", ")}${missing.length > 15 ? ` and ${missing.length - 15} more` : ""}.`);
   return out;

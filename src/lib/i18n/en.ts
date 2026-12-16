@@ -682,7 +682,7 @@ const en = {
     submitted: "Check-in saved.",
     updateToday: "Update today's check-in",
     history: "Recent check-ins",
-    index: "Wellness index",
+    index: "Readiness score",
     indexHelp: "Average of answered items on a 1–5 scale (higher = better). Used to prompt review, not to diagnose.",
     flagged: "Review",
     flagHelp: "Flagged when today's index is clearly below the athlete's own recent average, or pain was reported.",

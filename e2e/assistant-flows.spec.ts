@@ -110,7 +110,7 @@ test.describe.serial("Assistant for every role", () => {
     await expect(ath.getByText("Check-in saved.")).toBeVisible();
     let log = await send(ath, "show my readiness");
     await expect(log.getByText("Wellness check-ins")).toBeVisible();
-    await expect(log).toContainText("wellness index 4.2 out of 5");
+    await expect(log).toContainText("readiness score 4.2 out of 5");
     await ath.getByRole("button", { name: "Clear" }).click();
     await ath.getByLabel("Type your question").fill("show my injuries");
     await ath.getByRole("button", { name: "Send", exact: true }).click();
