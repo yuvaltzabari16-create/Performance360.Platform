@@ -98,7 +98,7 @@ describe("athlete answers", () => {
   });
   it("builds an overview from every section", () => {
     const text = personalAnswer("summary", false, base(), "en");
-    for (const h of ["Wellness check-ins", "Training load", "Injuries"]) expect(text).toContain(h);
+    for (const h of ["Readiness check-ins", "Training load", "Injuries"]) expect(text).toContain(h);
   });
 });
 
