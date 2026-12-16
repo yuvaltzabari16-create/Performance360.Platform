@@ -72,7 +72,7 @@ const T = {
     stage: { rest: "rest", rehab: "rehab", running: "running", modified: "modified training", full: "full training", cleared: "cleared" } as Record<string, string>,
     ratioLabel: { high: "higher than usual", ok: "in the usual range", low: "lower than usual", unknown: "not enough history yet" } as Record<string, string>,
     alert: { workload_high: (v: number) => `workload ratio ${v} (above ${HIGH_RATIO})`, workload_low: (v: number) => `workload ratio ${v} (below ${LOW_RATIO})`, recovery_low: (v: number) => `shared recovery ${v}% (below ${LOW_RECOVERY}%)` } as Record<AlertKind, (v: number) => string>,
-    h: { summary: "Your overview", workload: "Training load", readiness: "Wellness check-ins", injuries: "Injuries", alerts: "What needs attention" },
+    h: { summary: "Your overview", workload: "Training load", readiness: "Readiness check-ins", injuries: "Injuries", alerts: "What needs attention" },
   },
   he: {
     noData: "אני עדיין לא מוצא נתונים כאלה.",
