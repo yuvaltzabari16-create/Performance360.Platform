@@ -14,8 +14,11 @@ The product has not been released publicly yet, so everything is under *Unreleas
 - **"Make today lighter" changes the workout, not just a message.** One tap records a lighter day for that athlete (migration `20261216100000_day_adjustments`, with its own SQL test). The athlete's sessions for that day show the planned exercises already adjusted: two thirds of the sets (at least one), about 10% less weight, effort capped at RPE 7 / 3 reps in reserve, shorter conditioning and sprints; warm-up and cool-down stay as planned. The shared plan is never edited. The athlete sees a note on the workout and a "Lighter today" badge on their home, gets a message if they have an account, and the coach can undo it the same day. Rules in `src/lib/lighten.ts`, with tests.
 - The athlete page opens with today's call for that athlete, its reasons, and the same lighter-day control.
 
+- **Team board on Testing**: the coach's testing page opens with a table of athletes by the most-used tests: each athlete's latest result, the change from their previous test (green when it is better for that test: higher jump, faster sprint) and a star on the best result on the board. Both-sides results only, so left and right never mix. Rules in `src/lib/test-board.ts`, with tests. The list of recent results stays below it, shorter, and the method column only appears when a result has one.
+
 ### Changed (Today's calls)
 - The readiness-flags card and the workload alerts card on the coach's home are folded into Today's calls. Low workload is still shown on the GPS page.
+- A training program opens with the program itself; its files box moved to the bottom of the page.
 - The coach's home no longer shows a check-ins tile (the count is in Today's calls), and on phones the header shortcuts are left to the "+" button so today's calls come first.
 
 ### Changed (design: livelier screens, December 2026)

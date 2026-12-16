@@ -659,6 +659,11 @@ const en = {
     },
   },
   testing: {
+    teamBoard: "Team board",
+    teamBoardSub: "Each athlete's latest result in the most-used tests, and the change from their previous test. Green is better (higher jump, faster sprint). Both-sides results only.",
+    bestOnTeam: "Best on the board",
+    firstTest: "first test",
+    recentLog: "Latest results",
     title: "Performance Testing",
     myTitle: "My Results",
     record: "Record test",

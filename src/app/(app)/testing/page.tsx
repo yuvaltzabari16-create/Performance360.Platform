@@ -15,6 +15,8 @@ import { round } from "@/lib/units";
 import { deleteResult } from "./actions";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { testName } from "@/lib/test-names";
+import { teamBoard } from "@/lib/test-board";
+import { cx } from "@/components/ui";
 
 export const metadata = { title: "Testing" };
 
@@ -45,7 +47,18 @@ export default async function TestingPage({ searchParams }: { searchParams: Prom
           .select("id, athlete_id, tested_on, side, trials, method, test_definitions(name, unit, higher_is_better), athletes(full_name)")
           .order("tested_on", { ascending: false })
           .order("created_at", { ascending: false })
-          .limit(30);
+          .limit(12);
+    // Team board: a year of results across the roster, reduced to the latest per athlete and test.
+    const since = new Date(Date.parse(todayIso() + "T00:00:00Z") - 365 * 86_400_000).toISOString().slice(0, 10);
+    const { data: yearRows } = isAthlete
+      ? { data: [] }
+      : await fetchAll((from, to) => supabase.from("test_results").select("athlete_id, test_id, tested_on, side, trials").gte("tested_on", since).order("id").range(from, to));
+    const boardIds = [...new Set(((yearRows ?? []) as { test_id: string }[]).map((r) => r.test_id))];
+    const { data: boardDefs } = boardIds.length ? await supabase.from("test_definitions").select("id, name, unit, higher_is_better").in("id", boardIds) : { data: [] };
+    const defById = new Map(((boardDefs ?? []) as { id: string; name: string; unit: string; higher_is_better: boolean }[]).map((d) => [d.id, d]));
+    const board = teamBoard((yearRows ?? []) as { athlete_id: string; test_id: string; tested_on: string; side: string; trials: number[] }[], [...defById.values()]);
+    const boardAthletes = (athletes ?? []).filter((a) => board.columns.some((c) => board.cell(a.id, c)));
+    const anyMethod = (recent ?? []).some((r) => r.method);
     return (
       <>
         <PageHeader
@@ -69,7 +82,63 @@ export default async function TestingPage({ searchParams }: { searchParams: Prom
         {(recent ?? []).length === 0 ? (
           <EmptyState title={tt.empty} body={isAthlete ? t.readiness.needsProfile : readOnly ? undefined : tt.emptyHelp} action={!isAthlete && !readOnly && <ButtonLink href="/testing/new">{tt.record}</ButtonLink>} />
         ) : (
-          <Table head={[t.common.date, tt.athlete, tt.test, tt.best, tt.method]}>
+          <div className="min-w-0 space-y-6">
+          {board.columns.length > 0 && boardAthletes.length > 0 && (
+            <section aria-labelledby="team-board-title" className="rise min-w-0 max-w-full overflow-hidden rounded-[22px] bg-surface/90 shadow-[var(--shadow-card)] ring-1 ring-line/60">
+              <header className="px-6 pt-5">
+                <h2 id="team-board-title" className="text-xl font-bold tracking-tight text-ink">{tt.teamBoard}</h2>
+                <p className="mt-1 max-w-prose text-sm text-muted">{tt.teamBoardSub}</p>
+              </header>
+              <div className="mt-3 max-w-full overflow-x-auto px-3 pb-3">
+                <table className="w-full min-w-[30rem] text-sm">
+                  <thead>
+                    <tr className="text-start text-xs text-muted">
+                      <th scope="col" className="px-3 py-2 text-start font-medium">{tt.athlete}</th>
+                      {board.columns.map((id) => {
+                        const d = defById.get(id)!;
+                        return (
+                          <th key={id} scope="col" className="px-3 py-2 text-end font-medium">
+                            <bdi className="text-ink-soft">{testName(d.name, profile.locale)}</bdi>
+                            <span className="ms-1 whitespace-nowrap">({d.unit}<Icon name={d.higher_is_better ? "up" : "down"} className="ms-0.5 size-3" />)</span>
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody className="[&>tr:hover]:bg-brand-500/[0.05]">
+                    {boardAthletes.map((a) => (
+                      <tr key={a.id} className="border-t border-line/60">
+                        <th scope="row" className="px-3 py-2.5 text-start font-medium">
+                          <Link href={`/testing?athlete=${a.id}`} className="flex items-center gap-2.5 hover:text-brand-700"><Avatar name={a.full_name} size="sm" /><bdi className="truncate">{a.full_name}</bdi></Link>
+                        </th>
+                        {board.columns.map((id) => {
+                          const c = board.cell(a.id, id);
+                          const d = defById.get(id)!;
+                          return (
+                            <td key={id} className="px-3 py-2.5 text-end align-middle">
+                              {!c ? <span className="text-muted">—</span> : (
+                                <span className="inline-flex flex-col items-end leading-tight">
+                                  <span className={cx("num inline-flex items-center gap-1 font-semibold", c.top ? "text-brand-800" : "text-ink")}>
+                                    {c.top && <><Icon name="star" filled className="size-3.5 text-amber-500" /><span className="sr-only">{tt.bestOnTeam}: </span></>}
+                                    {c.latest} <span className="text-xs font-normal text-muted">{d.unit}</span>
+                                  </span>
+                                  <span className={cx("num text-xs", c.improved === true ? "font-medium text-brand-700" : "text-muted")}>
+                                    {c.changePct == null ? tt.firstTest : `${c.changePct > 0 ? "+" : ""}${c.changePct}%`}
+                                  </span>
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+          <h2 className="text-[17px] font-semibold tracking-tight text-ink">{tt.recentLog}</h2>
+          <Table head={[t.common.date, tt.athlete, tt.test, tt.best, ...(anyMethod ? [tt.method] : [])]}>
             {(recent ?? []).map((r) => {
               const def = r.test_definitions as unknown as { name: string; unit: string; higher_is_better: boolean };
               return (
@@ -78,11 +147,12 @@ export default async function TestingPage({ searchParams }: { searchParams: Prom
                   <Td><Link href={`/testing?athlete=${r.athlete_id}`} className="flex items-center gap-2.5 font-medium hover:text-brand-700"><Avatar name={(r.athletes as unknown as { full_name: string }).full_name} size="sm" /><bdi>{(r.athletes as unknown as { full_name: string }).full_name}</bdi></Link></Td>
                   <Td><bdi>{testName(def.name, profile.locale)}</bdi>{r.side !== "both" && ` · ${tt.sides[r.side as "left" | "right"]}`}</Td>
                   <Td><span className="num font-medium">{bestTrial(r.trials as number[], def.higher_is_better)} {def.unit}</span></Td>
-                  <Td className="text-ink-soft">{r.method ?? "—"}</Td>
+                  {anyMethod && <Td className="text-ink-soft">{r.method ?? "—"}</Td>}
                 </tr>
               );
             })}
           </Table>
+          </div>
         )}
       </>
     );
