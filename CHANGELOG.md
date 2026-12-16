@@ -5,6 +5,16 @@ The product has not been released publicly yet, so everything is under *Unreleas
 
 ## Unreleased
 
+### Added (Today's calls, December 2026)
+- **Today's calls** is the coach's home. Every athlete gets one call for the day: *Talk first*, *Go lighter*, *Good to go* or *No check-in*. Each call shows the facts behind it (pain and the athlete's note, a score clearly below the athlete's own usual, short or poor sleep, high fatigue, soreness or stress, workload above 1.5, an injury in rehab). Rules in `src/lib/decision.ts`, with tests. It is a prompt, not a diagnosis, and nothing is estimated: every input is a row the coach can already read.
+- One-tap follow-ups: "Ask to talk" or "Send 'go lighter'" sends a fixed message to that athlete, and "Remind N to check in" messages everyone who hasn't checked in yet (up to 60). All of them go through the same `send_message` permission check as the messages page.
+- **20-second check-in** on the athlete's home: four questions as large tap targets plus pain, with sleep hours and notes one tap away. After sending, the athlete stays on the home screen and sees a streak of consecutive check-in days.
+- The coach's readiness table shows the same call and reasons, sorted by call, so the two screens never disagree.
+
+### Changed (Today's calls)
+- The readiness-flags card and the workload alerts card on the coach's home are folded into Today's calls. Low workload is still shown on the GPS page.
+- The coach's home no longer shows a check-ins tile (the count is in Today's calls), and on phones the header shortcuts are left to the "+" button so today's calls come first.
+
 ### Changed (design: livelier screens, December 2026)
 - Dashboard tiles have an icon, a number that counts up as the page opens, and a progress bar for today's check-ins.
 - Cards and tiles rise in one after another; list rows react to the pointer. "Reduce motion" turns all of it off.

@@ -12,7 +12,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { profile, org, t } = await requireProfile();
   return (
     <>
-      <FlashMessage ok={sp.ok} />
+      <FlashMessage error={sp.error} ok={sp.ok} />
       {profile.role === "athlete" ? <AthleteDashboard t={t} /> : org?.org_role === "director" ? <DirectorDashboard t={t} /> : <CoachDashboard t={t} />}
     </>
   );

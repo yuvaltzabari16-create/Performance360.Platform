@@ -119,7 +119,8 @@ test.describe.serial("Squads", () => {
     await expect(a.getByText("Ben Seniors")).toHaveCount(0);
 
     await a.goto("/dashboard");
-    await expect(a.getByTestId("staff-alerts")).toContainText("Nothing to flag right now.");
+    await expect(a.getByTestId("today-calls")).toContainText("Ann Under19");
+    await expect(a.getByTestId("today-calls")).not.toContainText("Ben Seniors");
 
     const b = await login(browser, people.coachB);
     await b.goto("/athletes");
