@@ -50,3 +50,4 @@
 | `20261214110000_login_throttle` (audit follow-up) | **pending: review, then apply** (the app works without it; sign-in limits start once it is applied) |
 | `20261214120000_rls_performance` (performance advisor) | **pending: review, then apply** (rewrites access rules in place and adds indexes; no change in who sees what) |
 | `20261214130000_no_anonymous_roles` (security advisor) | **pending: review, then apply** (the academy app is not affected: it never sets a role on profiles) |
+| `20261216100000_day_adjustments` ("go lighter today") | **pending: review, then apply.** Until then the button shows an error and everything else on the home screen works as before |

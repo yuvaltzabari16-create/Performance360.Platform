@@ -37,7 +37,7 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
     );
   }
 
-  const [{ data: me }, { data: assignments }, { data: recentCheckIns }, { data: completions }, { data: notes }, { data: tests }, { data: rels }, { data: injuries }] = await Promise.all([
+  const [{ data: me }, { data: assignments }, { data: recentCheckIns }, { data: completions }, { data: notes }, { data: tests }, { data: rels }, { data: injuries }, { data: adjustment }] = await Promise.all([
     supabase.from("athletes").select("short_term_goals, long_term_goals, date_of_birth, guardian_consent_at, guardian_consent_source").eq("id", athleteId).single(),
     supabase.from("program_assignments").select("program_id, start_date, training_programs(title)").eq("athlete_id", athleteId).eq("status", "active"),
     supabase.from("readiness_entries").select("entry_date").eq("athlete_id", athleteId).gte("entry_date", isoDaysAgo(90)).order("entry_date", { ascending: false }),
@@ -46,6 +46,7 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
     supabase.from("test_results").select("id, tested_on, side, trials, test_definitions(name, unit, higher_is_better)").eq("athlete_id", athleteId).order("tested_on", { ascending: false }).limit(5),
     supabase.from("coach_athlete_relationships").select("id").eq("athlete_id", athleteId).eq("status", "active"),
     supabase.from("injuries").select("id, athlete_id, body_area, stage, injury_date").eq("athlete_id", athleteId).eq("status", "open").order("injury_date", { ascending: true }).limit(5),
+    supabase.from("day_adjustments").select("volume_pct").eq("athlete_id", athleteId).eq("day", today).maybeSingle(),
   ]);
   const checkInDates = (recentCheckIns ?? []).map((e) => e.entry_date as string);
   const todayEntry = checkInDates.includes(today);
@@ -75,7 +76,7 @@ export async function AthleteDashboard({ t }: { t: Dictionary }) {
       {!todayEntry && <QuickCheckIn today={today} streak={streak} t={t} />}
       <section aria-label={td.todayWorkout} className="rise relative mb-6 overflow-hidden rounded-[22px] bg-gradient-to-br from-brand-100 via-brand-50 to-surface p-5 shadow-[var(--shadow-card)] ring-1 ring-brand-200/70 sm:p-6">
         <span aria-hidden className="pointer-events-none absolute -end-10 -top-12 size-44 rounded-full bg-brand-300/25 blur-2xl" />
-        <h2 className="relative flex items-center gap-2 text-[15px] font-semibold text-brand-800"><span className="grid size-8 place-items-center rounded-xl bg-brand-500 text-on-brand"><Icon name="play" filled className="size-3.5" /></span>{td.todayWorkout}</h2>
+        <h2 className="relative flex items-center gap-2 text-[15px] font-semibold text-brand-800"><span className="grid size-8 place-items-center rounded-xl bg-brand-500 text-on-brand"><Icon name="play" filled className="size-3.5" /></span>{td.todayWorkout}{adjustment && <span className="ms-1 rounded-full bg-sky-100/80 px-2.5 py-0.5 text-xs font-semibold text-sky-900 ring-1 ring-inset ring-sky-200/70">{t.training.lighterBadge}</span>}</h2>
         {todaySessions.length === 0 ? (
           <div className="relative mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-soft">{td.noWorkoutToday}</p>

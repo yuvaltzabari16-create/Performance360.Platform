@@ -20,7 +20,7 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
   const orgRole = org?.org_role ?? null;
   const td = t.dashboard;
   const today = isoDaysAgo(0);
-  const [athletes, programs, tests30, sessions7, recentTests, readinessRecent, injuries, openInjuries] = await Promise.all([
+  const [athletes, programs, tests30, sessions7, recentTests, readinessRecent, injuries, openInjuries, adjustments] = await Promise.all([
     fetchAll((from, to) => supabase.from("athletes").select("id, full_name, user_id").eq("status", "active").order("full_name").order("id").range(from, to)),
     supabase.from("training_programs").select("id", { count: "exact", head: true }).eq("coach_id", user.id).eq("status", "active"),
     supabase.from("test_results").select("id", { count: "exact", head: true }).gte("tested_on", isoDaysAgo(30)),
@@ -29,6 +29,7 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
     fetchAll((from, to) => supabase.from("readiness_entries").select("*").gte("entry_date", isoDaysAgo(21)).order("entry_date", { ascending: false }).order("id").range(from, to)),
     supabase.from("injuries").select("id, athlete_id, body_area, stage, injury_date, athletes(full_name)").eq("status", "open").order("injury_date", { ascending: true }).limit(6),
     fetchAll((from, to) => supabase.from("injuries").select("athlete_id, stage").eq("status", "open").order("id").range(from, to)),
+    fetchAll((from, to) => supabase.from("day_adjustments").select("athlete_id").eq("day", today).order("id").range(from, to)),
   ]);
 
   // Workload comes from GPS rows the database lets this person read (squad-scoped).
@@ -49,7 +50,9 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
   entries.forEach((e) => byAthlete.set(e.athlete_id, [...(byAthlete.get(e.athlete_id) ?? []), e]));
   const injuryOf = new Map(((openInjuries.data ?? []) as { athlete_id: string; stage: string | null }[]).map((i) => [i.athlete_id, i]));
   const roster = (athletes.data ?? []) as { id: string; full_name: string; user_id: string | null }[];
+  const lightened = new Set(((adjustments.data ?? []) as { athlete_id: string }[]).map((a) => a.athlete_id));
   const calls: DecisionRow[] = roster.map((a) => ({
+    lightened: lightened.has(a.id),
     athleteId: a.id,
     name: a.full_name,
     userId: a.user_id,
