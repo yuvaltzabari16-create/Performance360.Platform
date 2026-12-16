@@ -3,7 +3,7 @@ import { Avatar, Button, cx } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
 import type { Dictionary } from "@/lib/i18n";
 import type { Decision, DecisionKind, Reason } from "@/lib/decision";
-import { remindCheckIn, sendDecisionNote } from "@/app/(app)/dashboard/actions";
+import { lightenToday, remindCheckIn, sendDecisionNote, undoLightenToday } from "@/app/(app)/dashboard/actions";
 
 export interface DecisionRow {
   athleteId: string;
@@ -11,6 +11,8 @@ export interface DecisionRow {
   /** The athlete's login, when they have one: messages go there. */
   userId: string | null;
   decision: Decision;
+  /** The coach already made today lighter for this athlete. */
+  lightened?: boolean;
 }
 
 const dot: Record<DecisionKind, string> = { talk: "bg-red-500", adjust: "bg-amber-500", go: "bg-brand-500", unknown: "bg-slate-400" };
@@ -42,6 +44,29 @@ function Faces({ rows }: { rows: DecisionRow[] }) {
   );
 }
 
+/** "Make today lighter" for one athlete, or, once it's done, the state and an undo. Used on the dashboard and the athlete page. */
+export function LightenControl({ athleteId, lightened, primary = false, back, td }: { athleteId: string; lightened: boolean; primary?: boolean; back?: "athlete"; td: Dictionary["dashboard"]["decisions"] }) {
+  if (lightened) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-1 rounded-full bg-brand-100/70 px-2.5 py-1 text-xs font-semibold text-brand-800 ring-1 ring-inset ring-brand-200/70"><Icon name="check" className="size-3.5" />{td.lightened}</span>
+        <form action={undoLightenToday}>
+          <input type="hidden" name="athlete" value={athleteId} />
+          {back && <input type="hidden" name="back" value={back} />}
+          <button className="rounded-lg px-2 py-1 text-xs font-medium text-muted underline-offset-2 hover:text-ink hover:underline">{td.undo}</button>
+        </form>
+      </span>
+    );
+  }
+  return (
+    <form action={lightenToday}>
+      <input type="hidden" name="athlete" value={athleteId} />
+      {back && <input type="hidden" name="back" value={back} />}
+      <Button variant={primary ? "primary" : "secondary"} className="px-3 py-1.5 text-sm">{td.lighten}</Button>
+    </form>
+  );
+}
+
 function CallRow({ row, td }: { row: DecisionRow; td: Dictionary["dashboard"]["decisions"] }) {
   const { decision: d } = row;
   const shown = d.reasons.filter((r) => r.code !== "no_checkin" || d.reasons.length === 1);
@@ -60,20 +85,19 @@ function CallRow({ row, td }: { row: DecisionRow; td: Dictionary["dashboard"]["d
           </ul>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 ps-12 sm:ps-0">
-        {row.userId ? (
-          <>
-            <form action={sendDecisionNote}>
-              <input type="hidden" name="to" value={row.userId} />
-              <input type="hidden" name="kind" value={d.kind === "talk" ? "talk" : "lighter"} />
-              <Button variant="secondary" className="px-3 py-1.5 text-sm">{d.kind === "talk" ? td.sendTalk : td.sendLighter}</Button>
-            </form>
-            <Link href={`/messages?with=${row.userId}`} aria-label={`${td.message}: ${row.name}`} className="press grid size-9 place-items-center rounded-xl text-brand-700 hover:bg-brand-50">
-              <Icon name="chat" className="size-[18px]" />
-            </Link>
-          </>
-        ) : (
-          <span className="text-xs text-muted">{td.noAccount}</span>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 ps-12 sm:ps-0">
+        <LightenControl athleteId={row.athleteId} lightened={!!row.lightened} primary={d.kind === "adjust"} td={td} />
+        {row.userId && d.kind === "talk" && (
+          <form action={sendDecisionNote}>
+            <input type="hidden" name="to" value={row.userId} />
+            <input type="hidden" name="kind" value="talk" />
+            <Button variant="secondary" className="px-3 py-1.5 text-sm">{td.sendTalk}</Button>
+          </form>
+        )}
+        {row.userId && (
+          <Link href={`/messages?with=${row.userId}`} aria-label={`${td.message}: ${row.name}`} className="press grid size-9 place-items-center rounded-xl text-brand-700 hover:bg-brand-50">
+            <Icon name="chat" className="size-[18px]" />
+          </Link>
         )}
       </div>
     </li>

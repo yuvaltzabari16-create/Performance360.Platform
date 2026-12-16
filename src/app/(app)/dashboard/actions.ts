@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireSection } from "@/lib/auth";
 import { done, fail, isUuid, uuid } from "@/lib/forms";
+import { todayIso } from "@/lib/today";
 
 /**
  * One-tap follow-ups from "Today's calls". Both send an ordinary message through `send_message`, so the database
@@ -14,7 +15,7 @@ export async function sendDecisionNote(formData: FormData) {
   const td = t.dashboard.decisions;
   const to = uuid(formData, "to");
   const kind = formData.get("kind");
-  const body = kind === "talk" ? td.talkText : kind === "lighter" ? td.lighterText : null;
+  const body = kind === "talk" ? td.talkText : null;
   if (!to || !body) fail("/dashboard", t.common.error);
   const { error } = await supabase.rpc("send_message", { p_to: to, p_body: body });
   if (error) fail("/dashboard", error.message.includes("not allowed") ? t.messages.notAllowed : t.common.error);
@@ -36,4 +37,38 @@ export async function remindCheckIn(formData: FormData) {
   if (!sent) fail("/dashboard", t.messages.notAllowed);
   revalidatePath("/messages");
   done("/dashboard", td.reminded.replace("{n}", String(sent)));
+}
+
+/**
+ * "Make today lighter": records a lighter day for this athlete (the planned session is shared, so it is never edited;
+ * the athlete's view of today's sessions is scaled instead) and, when the athlete has an account, tells them.
+ * The database decides who may do this (staff who work with the athlete).
+ */
+export async function lightenToday(formData: FormData) {
+  const { supabase, t, user } = await requireSection("athletes");
+  const td = t.dashboard.decisions;
+  const athleteId = uuid(formData, "athlete");
+  const back = formData.get("back") === "athlete" && athleteId ? `/athletes/${athleteId}` : "/dashboard";
+  if (!athleteId) fail(back, t.common.error);
+  const { data: athlete } = await supabase.from("athletes").select("full_name, user_id").eq("id", athleteId).maybeSingle();
+  if (!athlete) fail(back, t.common.error);
+  const { error } = await supabase.from("day_adjustments").upsert({ athlete_id: athleteId, day: todayIso(), kind: "lighter", created_by: user.id }, { onConflict: "athlete_id,day" });
+  if (error) fail(back, t.common.error);
+  // The adjustment stands even if the message can't be sent; the athlete sees it on today's workout either way.
+  if (athlete.user_id) await supabase.rpc("send_message", { p_to: athlete.user_id, p_body: td.lightenedMsg });
+  revalidatePath("/dashboard");
+  revalidatePath(`/athletes/${athleteId}`);
+  done(back, td.lightenedOk.replace("{name}", athlete.full_name));
+}
+
+export async function undoLightenToday(formData: FormData) {
+  const { supabase, t } = await requireSection("athletes");
+  const athleteId = uuid(formData, "athlete");
+  const back = formData.get("back") === "athlete" && athleteId ? `/athletes/${athleteId}` : "/dashboard";
+  if (!athleteId) fail(back, t.common.error);
+  const { error } = await supabase.from("day_adjustments").delete().eq("athlete_id", athleteId).eq("day", todayIso());
+  if (error) fail(back, t.common.error);
+  revalidatePath("/dashboard");
+  revalidatePath(`/athletes/${athleteId}`);
+  done(back, t.dashboard.decisions.undone);
 }

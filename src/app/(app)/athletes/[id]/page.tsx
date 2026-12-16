@@ -20,6 +20,11 @@ import { addToRoster, removeFromRoster } from "../../team/actions";
 import { todayIso } from "@/lib/today";
 import { friendlyDate } from "@/lib/display-date";
 import { testName } from "@/lib/test-names";
+import { decideToday } from "@/lib/decision";
+import { workloads } from "@/lib/gps/workload";
+import { LightenControl, reasonText } from "@/components/dashboard/TodayDecisions";
+import { cx } from "@/components/ui";
+import { Icon } from "@/components/ui/Icon";
 
 export default async function AthletePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
@@ -62,6 +67,27 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const athleteFiles = await loadAttachments(supabase, "athlete", [id]);
   const isDirector = org?.org_role === "director"; // read-only view of roster athletes
   const isPro = profile.role !== "athlete" && !isDirector;
+
+  // Today's call for this athlete, from the same rules and inputs as the coach's home (staff only).
+  let today: { decision: ReturnType<typeof decideToday>; lightened: boolean } | null = null;
+  if (isPro && a.status === "active") {
+    const day = todayIso();
+    const since = new Date(Date.parse(day + "T00:00:00Z") - 40 * 86_400_000).toISOString().slice(0, 10);
+    const [{ data: openInj }, { data: gps }, { data: adj }] = await Promise.all([
+      supabase.from("injuries").select("stage").eq("athlete_id", id).eq("status", "open").limit(1),
+      supabase.from("gps_session_metrics").select("player_load, total_distance_m, gps_sessions!inner(session_date)").eq("athlete_id", id).gte("gps_sessions.session_date", since).limit(1000),
+      supabase.from("day_adjustments").select("id").eq("athlete_id", id).eq("day", day).maybeSingle(),
+    ]);
+    const load = workloads(((gps ?? []) as unknown as { player_load: number | null; total_distance_m: number; gps_sessions: { session_date: string } | { session_date: string }[] }[]).map((r) => ({
+      athleteId: id,
+      date: (Array.isArray(r.gps_sessions) ? r.gps_sessions[0] : r.gps_sessions).session_date,
+      load: Number(r.player_load) || r.total_distance_m / 100,
+    })), day)[0] ?? null;
+    today = {
+      decision: decideToday({ entries: (readiness.data ?? []) as ReadinessEntry[], today: day, workload: load, injury: (openInj ?? [])[0] ?? null }),
+      lightened: Boolean(adj),
+    };
+  }
   const { injuries, events: injuryEvents, files: injuryFiles } = await loadInjuries(supabase, [id]);
   // Mirrors the database rule: the primary coach or a team physiotherapist on the athlete's roster records clearance.
   const canClear = isPrimary || Boolean(org?.org_role === "physiotherapist" && onMyRoster);
@@ -135,6 +161,31 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           <span>{isSelf ? t.minors.selfBanner : t.minors.missingBanner}</span>
           {(isPrimary || isSelf) && <ButtonLink variant="secondary" href={`/athletes/${a.id}/edit`}>{t.minors.fixLink}</ButtonLink>}
         </div>
+      )}
+
+      {today && (
+        <section aria-label={t.dashboard.decisions.column} className="rise mb-6 flex flex-col gap-3 rounded-[22px] bg-surface/90 px-5 py-4 shadow-[var(--shadow-card)] ring-1 ring-line/60 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted">{t.dashboard.decisions.column}</span>
+              <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold ring-1 ring-inset",
+                { talk: "bg-red-100/70 text-red-800 ring-red-200/70", adjust: "bg-amber-100/70 text-amber-900 ring-amber-200/70", go: "bg-brand-100/70 text-brand-800 ring-brand-200/70", unknown: "bg-slate-100/80 text-ink-soft ring-slate-200/70" }[today.decision.kind])}>
+                {t.dashboard.decisions.kinds[today.decision.kind]}
+              </span>
+            </div>
+            {today.decision.reasons.length > 0 && (
+              <p className="mt-1.5 text-sm text-ink-soft"><bdi>{today.decision.reasons.map((r) => reasonText(r, t.dashboard.decisions)).join(" · ")}</bdi></p>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <LightenControl athleteId={a.id} lightened={today.lightened} primary={today.decision.kind === "adjust"} back="athlete" td={t.dashboard.decisions} />
+            {a.user_id && (
+              <Link href={`/messages?with=${a.user_id}`} className="press inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+                <Icon name="chat" className="size-4" />{t.dashboard.decisions.message}
+              </Link>
+            )}
+          </div>
+        </section>
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
