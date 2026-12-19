@@ -135,8 +135,17 @@ test("the hidden bot trap does not widen the sign-in pages in Hebrew at phone wi
   const page = await context.newPage();
   for (const path of ["/login", "/signup"]) {
     await page.goto(path);
-    const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
-    expect(scroll, `${path} has no sideways scroll`).toBeLessThanOrEqual(client);
+    const { scroll, client, wide } = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const wide = [...document.querySelectorAll("body *")]
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && (r.right > width + 0.5 || r.left < -0.5))
+        .slice(0, 8)
+        .map(({ el, r }) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 50)} [${Math.round(r.left)}, ${Math.round(r.right)}]`);
+      return { scroll: document.documentElement.scrollWidth, client: width, wide };
+    });
+    // On failure the message names the elements that reach past the edge.
+    expect(scroll, `${path} has no sideways scroll; past the edge: ${wide.join("; ") || "none"}`).toBeLessThanOrEqual(client);
   }
   await context.close();
 });
