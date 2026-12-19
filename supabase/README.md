@@ -24,7 +24,7 @@
 - Table names must not collide with objects on the live project: check `list_tables` first (the project also
   holds tables from another prototype, e.g. `messages`, which is why ours is `direct_messages`).
 
-## Live project status (31 migrations applied)
+## Live project status (32 migrations applied)
 
 | Migration | Live |
 | --- | --- |
@@ -50,4 +50,4 @@
 | `20261214110000_login_throttle` (audit follow-up) | applied 2026-12-19 |
 | `20261214120000_rls_performance` (performance advisor) | applied 2026-12-19 |
 | `20261214130000_no_anonymous_roles` (security advisor) | applied 2026-12-19 |
-| `20261216100000_day_adjustments` ("go lighter today") | **pending: review, then apply.** Until then the button shows an error and everything else on the home screen works as before |
+| `20261216100000_day_adjustments` ("go lighter today") | applied 2026-12-19 |
