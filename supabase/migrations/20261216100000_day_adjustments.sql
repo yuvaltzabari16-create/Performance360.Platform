@@ -33,5 +33,9 @@ create policy mfa_required on public.day_adjustments as restrictive for all to a
 create policy account_active_insert on public.day_adjustments as restrictive for insert to authenticated with check (public.account_active());
 create policy account_active_update on public.day_adjustments as restrictive for update to authenticated using (public.account_active());
 create policy account_active_delete on public.day_adjustments as restrictive for delete to authenticated using (public.account_active());
+-- And the billing lock (only active when billing is switched on, see 20261213200000_billing_hardening).
+create policy billing_lock_insert on public.day_adjustments as restrictive for insert to authenticated with check ((select public.billing_write_ok()));
+create policy billing_lock_update on public.day_adjustments as restrictive for update to authenticated using ((select public.billing_write_ok()));
+create policy billing_lock_delete on public.day_adjustments as restrictive for delete to authenticated using ((select public.billing_write_ok()));
 
 grant select, insert, update, delete on public.day_adjustments to authenticated;
