@@ -12,7 +12,7 @@ concurrency:
 jobs:
   checks:
     name: Lint, types, unit tests, licenses, build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
 
   e2e-public:
     name: Browser tests for public pages (no database)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Placeholder settings only: these tests never reach Supabase. Real secrets are never needed here.
     env:
@@ -60,7 +60,7 @@ jobs:
 
   database:
     name: Migrations and row-level-security tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +75,7 @@ jobs:
 
   audit:
     name: Dependency audit (production)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     # Known accepted advisory: the PostCSS copy bundled inside Next 15 (fixed only in Next 16); see docs/KNOWN-ISSUES.md.
     continue-on-error: true
