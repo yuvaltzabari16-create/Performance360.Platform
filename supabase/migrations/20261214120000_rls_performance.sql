@@ -33,6 +33,7 @@ begin
     select schemaname, tablename, policyname, qual, with_check
     from pg_policies
     where schemaname = 'public'
+      and tablename !~ '^acad_' and tablename not in ('meal_logs', 'athlete_payments')
       and (coalesce(qual, '') ~ 'auth\.(uid|jwt)\(\)' or coalesce(with_check, '') ~ 'auth\.(uid|jwt)\(\)')
   loop
     v_using := public.rls_wrap_auth_calls(p.qual);
