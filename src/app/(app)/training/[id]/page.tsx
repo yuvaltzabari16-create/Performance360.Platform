@@ -109,11 +109,6 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
         }
       />
       <FlashMessage error={sp.error} ok={sp.ok} />
-      {(programFiles.length > 0 || isOwner) && (
-        <div className="no-print mb-4 rounded-xl border border-line bg-surface p-4">
-          <AttachmentsPanel kind="training" refId={id} back={`/training/${id}`} files={programFiles} canUpload={isOwner} userId={user.id} t={t} />
-        </div>
-      )}
       <div className="mb-4 flex flex-wrap gap-2">
         <Badge tone={program.status === "active" ? "green" : program.status === "archived" ? "gray" : "amber"}>{tt.statuses[program.status]}</Badge>
         {program.is_template && <Badge tone="blue">{tt.templates}</Badge>}
@@ -450,6 +445,11 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
             </Card>
           </div>
         )}
+      {(programFiles.length > 0 || isOwner) && (
+        <div className="no-print mt-6 rounded-[22px] bg-surface/90 p-5 shadow-[var(--shadow-card)] ring-1 ring-line/60">
+          <AttachmentsPanel kind="training" refId={id} back={`/training/${id}`} files={programFiles} canUpload={isOwner} userId={user.id} t={t} />
+        </div>
+      )}
     </>
   );
 }

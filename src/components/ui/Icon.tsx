@@ -20,6 +20,9 @@ const PATHS = {
   pulse: "M2 12h4l3-8 4 16 3-8h6",
   stopwatch: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M10 2h4M19 6l1.5-1.5",
   checkin: "M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9",
+  chat: "M4 5h16v11H9l-5 4z",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
+  chevronDown: "M6 9l6 6 6-6",
 } as const;
 export type IconName = keyof typeof PATHS;
 

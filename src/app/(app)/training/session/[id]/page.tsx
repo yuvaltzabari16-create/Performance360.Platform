@@ -8,6 +8,8 @@ import type { SessionExercise, TrainingSession } from "@/lib/types";
 import { logSession } from "../../actions";
 import { WorkoutChecklist } from "./WorkoutChecklist";
 import { todayIso } from "@/lib/today";
+import { lighten } from "@/lib/lighten";
+import { Icon } from "@/components/ui/Icon";
 
 export const metadata = { title: "Log session" };
 
@@ -27,12 +29,15 @@ export default async function LogSessionPage({ params, searchParams }: { params:
   const session = sessionData as TrainingSession & { training_programs: { id: string; title: string } };
   const date = (sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : null) ?? todayIso();
 
-  const [{ data: exData }, { data: existing }, { data: history }] = await Promise.all([
+  const [{ data: exData }, { data: existing }, { data: history }, { data: adjustment }] = await Promise.all([
     supabase.from("session_exercises").select("*").eq("session_id", id).order("position"),
     supabase.from("workout_completions").select("*, exercise_logs(*)").eq("session_id", id).eq("athlete_id", athleteId).eq("completed_on", date).maybeSingle(),
     supabase.from("workout_completions").select("id, completed_on, status, session_rpe, duration_min").eq("session_id", id).eq("athlete_id", athleteId).order("completed_on", { ascending: false }).limit(10),
+    // A "go lighter" day set by the coach. Missing table (migration not applied yet) reads as no adjustment.
+    supabase.from("day_adjustments").select("volume_pct").eq("athlete_id", athleteId).eq("day", date).maybeSingle(),
   ]);
-  const exercises = (exData ?? []) as SessionExercise[];
+  const pct = (adjustment as { volume_pct: number } | null)?.volume_pct ?? null;
+  const exercises = ((exData ?? []) as SessionExercise[]).map((e) => (pct != null ? lighten(e, pct) : e));
   const logs = new Map<string, { done: boolean; actual_sets: number | null; actual_reps: string | null; actual_load_kg: number | null; feedback: string | null }>(
     ((existing?.exercise_logs ?? []) as { session_exercise_id: string; done: boolean; actual_sets: number | null; actual_reps: string | null; actual_load_kg: number | null; feedback: string | null }[]).map((l) => [l.session_exercise_id, l]),
   );
@@ -45,6 +50,12 @@ export default async function LogSessionPage({ params, searchParams }: { params:
         crumbs={[{ href: profile.role === "athlete" ? "/training" : `/training/${session.training_programs.id}?week=${session.week_number}`, label: session.training_programs.title }]}
       />
       <FlashMessage error={sp.error} ok={sp.ok} />
+      {pct != null && (
+        <div role="note" className="rise mb-6 flex items-start gap-3 rounded-2xl bg-sky-50 px-5 py-4 text-sm text-sky-900 ring-1 ring-inset ring-sky-200/70">
+          <Icon name="down" className="mt-0.5 size-5 shrink-0" />
+          <p><span className="font-semibold">{tt.lighterBadge}.</span> {tt.lighterBanner.replace("{pct}", String(pct))}</p>
+        </div>
+      )}
       <form action={logSession} className="space-y-6">
         <input type="hidden" name="session_id" value={id} />
         <input type="hidden" name="athlete_id" value={athleteId} />

@@ -5,6 +5,22 @@ The product has not been released publicly yet, so everything is under *Unreleas
 
 ## Unreleased
 
+### Added (Today's calls, December 2026)
+- **Today's calls** is the coach's home. Every athlete gets one call for the day: *Talk first*, *Go lighter*, *Good to go* or *No check-in*. Each call shows the facts behind it (pain and the athlete's note, a score clearly below the athlete's own usual, short or poor sleep, high fatigue, soreness or stress, workload above 1.5, an injury in rehab). Rules in `src/lib/decision.ts`, with tests. It is a prompt, not a diagnosis, and nothing is estimated: every input is a row the coach can already read.
+- One-tap follow-ups: "Ask to talk" sends a fixed message to that athlete, and "Remind N to check in" messages everyone who hasn't checked in yet (up to 60). All of them go through the same `send_message` permission check as the messages page.
+- **20-second check-in** on the athlete's home: four questions as large tap targets plus pain, with sleep hours and notes one tap away. After sending, the athlete stays on the home screen and sees a streak of consecutive check-in days.
+- The coach's readiness table shows the same call and reasons, sorted by call, so the two screens never disagree.
+
+- **"Make today lighter" changes the workout, not just a message.** One tap records a lighter day for that athlete (migration `20261216100000_day_adjustments`, with its own SQL test). The athlete's sessions for that day show the planned exercises already adjusted: two thirds of the sets (at least one), about 10% less weight, effort capped at RPE 7 / 3 reps in reserve, shorter conditioning and sprints; warm-up and cool-down stay as planned. The shared plan is never edited. The athlete sees a note on the workout and a "Lighter today" badge on their home, gets a message if they have an account, and the coach can undo it the same day. Rules in `src/lib/lighten.ts`, with tests.
+- The athlete page opens with today's call for that athlete, its reasons, and the same lighter-day control.
+
+- **Team board on Testing**: the coach's testing page opens with a table of athletes by the most-used tests: each athlete's latest result, the change from their previous test (green when it is better for that test: higher jump, faster sprint) and a star on the best result on the board. Both-sides results only, so left and right never mix. Rules in `src/lib/test-board.ts`, with tests. The list of recent results stays below it, shorter, and the method column only appears when a result has one.
+
+### Changed (Today's calls)
+- The readiness-flags card and the workload alerts card on the coach's home are folded into Today's calls. Low workload is still shown on the GPS page.
+- A training program opens with the program itself; its files box moved to the bottom of the page.
+- The coach's home no longer shows a check-ins tile (the count is in Today's calls), and on phones the header shortcuts are left to the "+" button so today's calls come first.
+
 ### Changed (design: livelier screens, December 2026)
 - Dashboard tiles have an icon, a number that counts up as the page opens, and a progress bar for today's check-ins.
 - Cards and tiles rise in one after another; list rows react to the pointer. "Reduce motion" turns all of it off.
