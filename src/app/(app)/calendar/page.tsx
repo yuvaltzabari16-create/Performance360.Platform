@@ -4,6 +4,8 @@ import { Badge, Card, EmptyState, PageHeader, cx } from "@/components/ui";
 import { requireProfile } from "@/lib/auth";
 import { parsePreferences, weekStartDay } from "@/lib/preferences";
 import { buildEvents, monthGrid, parseMonth, shiftMonth, type CalendarAssignment, type CalendarEvent, type CalendarSession } from "@/lib/calendar";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { todayIso } from "@/lib/today";
 
 export const metadata = { title: "Calendar" };
 
@@ -17,7 +19,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const isAthlete = profile.role === "athlete";
   const tc = t.calendar;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const { year, month } = parseMonth(sp.m, today);
   const weeks = monthGrid(year, month, weekStartDay(parsePreferences(profile.preferences).week_start, locale));
   const first = weeks[0][0].iso;
@@ -25,11 +27,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const selected = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today >= first && today <= last ? today : `${year}-${String(month).padStart(2, "0")}-01`;
 
   // Row-level security limits all of this to what the signed-in person may see.
-  const { data: assignRows } = await supabase
+  const { data: assignRows } = await fetchAll((from, to) => supabase
     .from("program_assignments")
     .select("id, athlete_id, program_id, start_date, athletes(full_name), training_programs(id, title)")
     .eq("status", "active")
-    .limit(1000);
+    .order("id")
+    .range(from, to));
   const assignments: CalendarAssignment[] = ((assignRows ?? []) as unknown as Row<{ id: string; athlete_id: string; program_id: string; start_date: string }>[]).map((a) => ({
     assignmentId: a.id, athleteId: a.athlete_id, athleteName: a.athletes?.full_name ?? "", programId: a.program_id,
     programTitle: a.training_programs?.title ?? "", startDate: a.start_date,
@@ -37,8 +40,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const programIds = [...new Set(assignments.map((a) => a.programId))];
   const [{ data: sessionRows }, { data: completionRows }] = programIds.length
     ? await Promise.all([
-        supabase.from("training_sessions").select("id, program_id, week_number, day_number, title, planned_duration_min").in("program_id", programIds).limit(5000),
-        supabase.from("workout_completions").select("session_id, athlete_id, status").gte("completed_on", first).lte("completed_on", last).limit(5000),
+        fetchAll((from, to) => supabase.from("training_sessions").select("id, program_id, week_number, day_number, title, planned_duration_min").in("program_id", programIds).order("id").range(from, to)),
+        fetchAll((from, to) => supabase.from("workout_completions").select("id, session_id, athlete_id, status").gte("completed_on", first).lte("completed_on", last).not("session_id", "is", null).order("id").range(from, to)),
       ])
     : [{ data: [] }, { data: [] }];
   const sessions: CalendarSession[] = (sessionRows ?? []).map((s) => ({ id: s.id, programId: s.program_id, week: s.week_number, day: s.day_number, title: s.title, minutes: s.planned_duration_min }));

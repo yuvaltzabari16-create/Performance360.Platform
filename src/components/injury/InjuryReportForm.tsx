@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/ui/client";
 import type { Dictionary } from "@/lib/i18n";
 import { BODY_AREAS, INJURY_KINDS, MECHANISMS, SEVERITIES, SIDES } from "@/lib/injury";
 import { reportInjury } from "@/app/(app)/injuries/actions";
+import { todayIso } from "@/lib/today";
 
 /** Form to log an injury. Professionals also set diagnosis and expected return; athletes just describe it. */
 export function InjuryReportForm({ athleteId, back, professional, t }: { athleteId?: string; back: string; professional: boolean; t: Dictionary }) {
@@ -36,7 +37,7 @@ export function InjuryReportForm({ athleteId, back, professional, t }: { athlete
           </Select>
         </Field>
         <Field label={ti.date}>
-          <Input type="date" name="injury_date" defaultValue={new Date().toISOString().slice(0, 10)} />
+          <Input type="date" name="injury_date" defaultValue={todayIso()} />
         </Field>
         {professional && (
           <Field label={ti.severity}>

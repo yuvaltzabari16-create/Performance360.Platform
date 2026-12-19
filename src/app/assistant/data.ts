@@ -1,9 +1,10 @@
 import { getSession } from "@/lib/auth";
 import { needs, type Intent, type PersonalData } from "@/lib/assistant/personal";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { isoDaysAgo } from "@/lib/today";
 
 type Supabase = Awaited<ReturnType<typeof getSession>>["supabase"];
 
-const isoDaysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 type LoadRow = { athlete_id: string; player_load: number | null; total_distance_m: number; gps_sessions: { session_date: string } | { session_date: string }[] };
 
@@ -19,12 +20,12 @@ export async function loadPersonalData(supabase: Supabase, intent: Intent, athle
 
   const athletes = athleteId
     ? supabase.from("athletes").select("id, full_name").eq("id", athleteId)
-    : supabase.from("athletes").select("id, full_name").eq("status", "active").limit(1000);
+    : fetchAll((from, to) => supabase.from("athletes").select("id, full_name").eq("status", "active").order("id").range(from, to));
 
   const [roster, load, readiness, injuries] = await Promise.all([
     athletes,
-    want.load ? mine(supabase.from("gps_session_metrics").select("athlete_id, player_load, total_distance_m, gps_sessions!inner(session_date)").gte("gps_sessions.session_date", isoDaysAgo(40)).limit(3000)) : null,
-    want.readiness ? mine(supabase.from("readiness_entries").select("athlete_id, entry_date, sleep_quality, fatigue, soreness, stress, mood, motivation, pain_reported").gte("entry_date", isoDaysAgo(21)).order("entry_date", { ascending: false }).limit(3000)) : null,
+    want.load ? fetchAll((from, to) => { const q = supabase.from("gps_session_metrics").select("athlete_id, player_load, total_distance_m, gps_sessions!inner(session_date)").gte("gps_sessions.session_date", isoDaysAgo(40)); return (athleteId ? q.eq("athlete_id", athleteId) : q).order("id").range(from, to); }) : null,
+    want.readiness ? fetchAll((from, to) => { const q = supabase.from("readiness_entries").select("athlete_id, entry_date, sleep_quality, fatigue, soreness, stress, mood, motivation, pain_reported").gte("entry_date", isoDaysAgo(21)); return (athleteId ? q.eq("athlete_id", athleteId) : q).order("entry_date", { ascending: false }).order("id").range(from, to); }) : null,
     want.injuries ? mine(supabase.from("injuries").select("athlete_id, body_area, stage, injury_date, expected_return").eq("status", "open").order("injury_date", { ascending: true }).limit(200)) : null,
   ]);
 

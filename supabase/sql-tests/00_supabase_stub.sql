@@ -14,7 +14,24 @@ create table if not exists auth.users (
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
+-- Supabase's auth.jwt() returns the request's JWT claims; tests set the assurance level with
+-- `set request.jwt.claim.aal = 'aal2'` (unset means aal1, a password-only session).
+create or replace function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb,
+    jsonb_strip_nulls(jsonb_build_object(
+      'sub', nullif(current_setting('request.jwt.claim.sub', true), ''),
+      'aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1'))))
+$$;
+-- Verified second factors (Supabase: auth.mfa_factors, status is an enum there).
+create table if not exists auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  factor_type text not null default 'totp',
+  status text not null default 'verified'
+);
 grant usage on schema auth to anon, authenticated, service_role;
+grant execute on function auth.jwt() to anon, authenticated;
 grant usage on schema public to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated;
 -- Supabase grants table privileges to API roles by default; RLS does the filtering.

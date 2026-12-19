@@ -15,6 +15,21 @@ import type { OrgRole, UserRole } from "@/lib/types";
 import { verifyBotGuard } from "@/lib/security/bot-guard";
 import { clientIp } from "@/lib/security/rate-limit";
 import { headers } from "next/headers";
+import { loginAllowed, recordLogin } from "@/lib/security/login-throttle";
+import { createClient as createPlainClient } from "@supabase/supabase-js";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
+import { amrFromAccessToken, signedInRecently } from "@/lib/auth-recent";
+import { reportError } from "@/lib/errors";
+import { flashPath } from "@/lib/security/flash-server";
+
+/** Checks a password on a throwaway client, so the signed-in session (and its two-step level) is untouched. */
+async function passwordMatches(email: string, password: string): Promise<boolean> {
+  const probe = createPlainClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await probe.auth.signInWithPassword({ email, password });
+  if (error) return false;
+  await probe.auth.signOut({ scope: "local" });
+  return true;
+}
 
 /** Rejects bot submissions (honeypot, time trap, optional challenge). Redirects back with a generic message. */
 async function requireHuman(formData: FormData, back: string, message: string) {
@@ -29,8 +44,11 @@ export async function login(formData: FormData) {
   const next = safeNext(str(formData, "next", 500));
   if (!email || typeof password !== "string" || !password) fail(`/login?next=${encodeURIComponent(next)}`, t.auth.invalidCredentials);
   await requireHuman(formData, `/login?next=${encodeURIComponent(next)}`, t.auth.botBlocked);
+  const ip = clientIp(await headers());
+  if (!(await loginAllowed(email!, ip))) fail(`/login?next=${encodeURIComponent(next)}`, t.auth.loginLocked);
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({ email: email!, password: password as string });
+  await recordLogin(email!, ip, !error);
   if (error) fail(`/login?next=${encodeURIComponent(next)}`, t.auth.invalidCredentials);
   await finishSignIn(supabase, str(formData, "as", 30) ?? "", next, t);
 }
@@ -134,10 +152,10 @@ export async function signup(formData: FormData) {
     },
   });
   // An already-registered address gets the same answer as a new one (no account enumeration).
-  if (revealsExistingAccount(error)) redirect(`/login?ok=${encodeURIComponent(t.auth.checkEmail)}&next=${encodeURIComponent(onboard)}`);
-  if (error) fail(back, error.message);
+  if (revealsExistingAccount(error)) redirect(flashPath(`/login?next=${encodeURIComponent(onboard)}`, "ok", t.auth.checkEmail));
+  if (error) fail(back, reportError("(auth)", error.message, t));
   // With email confirmation enabled there is no session yet.
-  if (!data.session) redirect(`/login?ok=${encodeURIComponent(t.auth.checkEmail)}&next=${encodeURIComponent(onboard)}`);
+  if (!data.session) redirect(flashPath(`/login?next=${encodeURIComponent(onboard)}`, "ok", t.auth.checkEmail));
   redirect(onboard);
 }
 
@@ -152,7 +170,7 @@ export async function requestPasswordReset(formData: FormData) {
       redirectTo: `${await siteUrl()}/auth/callback?next=/auth/update-password`,
     });
   }
-  redirect(`/forgot-password?ok=${encodeURIComponent(t.auth.resetSent)}`);
+  redirect(flashPath("/forgot-password", "ok", t.auth.resetSent));
 }
 
 export async function updatePassword(formData: FormData) {
@@ -161,9 +179,16 @@ export async function updatePassword(formData: FormData) {
   const password = formData.get("password");
   if (typeof password !== "string" || password.length < 8) fail("/auth/update-password", t.auth.passwordRule);
   const supabase = await createClient();
+  // An older session must prove the current password; a fresh sign-in (like a reset link) need not.
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!signedInRecently(amrFromAccessToken(sessionData.session?.access_token))) {
+    const current = formData.get("current_password");
+    if (typeof current !== "string" || !current || !user.email) fail("/auth/update-password", t.auth.currentPasswordWrong);
+    if (!(await passwordMatches(user.email!, current as string))) fail("/auth/update-password", t.auth.currentPasswordWrong);
+  }
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) fail("/auth/update-password", error.message);
+  if (error) fail("/auth/update-password", reportError("(auth)", error.message, t));
   // A new password ends every other session of this account (a stolen session stops working); this one stays.
   await supabase.auth.signOut({ scope: "others" });
-  redirect(`/settings?ok=${encodeURIComponent(t.auth.passwordUpdated)}`);
+  redirect(flashPath("/settings", "ok", t.auth.passwordUpdated));
 }

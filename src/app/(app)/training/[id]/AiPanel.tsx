@@ -87,6 +87,12 @@ export function AiPanel({ programId, sessionId, tt, onClose, onApplied }: Props)
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{ai.previewTitle}</h3>
             {preview.title && <p className="text-sm font-semibold text-ink"><bdi>{preview.title}</bdi></p>}
             <p className="rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-900">{ai.matched.replace("{t}", String(preview.matched))}</p>
+            {preview.understood.length > 0 && (
+              <div className="rounded-lg border border-line px-3 py-2 text-xs text-ink">
+                <p className="font-semibold">{ai.understood}</p>
+                <ul className="mt-1 list-disc space-y-0.5 ps-4">{preview.understood.map((line) => <li key={line}><bdi>{line}</bdi></li>)}</ul>
+              </div>
+            )}
             {preview.blocks.map((b, i) => (
               <div key={`${b.section}-${i}`} className="rounded-xl border border-line">
                 <div className="border-b border-line px-3 py-2 text-sm font-medium text-ink">{i + 1}. {tt.sections[b.section]}</div>

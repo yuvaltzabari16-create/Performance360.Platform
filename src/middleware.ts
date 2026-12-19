@@ -1,4 +1,5 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { unsignedFlash } from "@/lib/security/flash";
 import { updateSession } from "@/lib/supabase/middleware";
 import { applySecurityHeaders, guardRequest, securityContext } from "@/lib/security";
 
@@ -9,6 +10,11 @@ import { applySecurityHeaders, guardRequest, securityContext } from "@/lib/secur
 export async function middleware(request: NextRequest) {
   const early = guardRequest(request);
   if (early) return early;
+  // A ?error= or ?ok= message the app did not sign is dropped, so links can't put their own text on our pages.
+  if (request.method === "GET") {
+    const clean = await unsignedFlash(request.nextUrl);
+    if (clean) return NextResponse.redirect(clean, 303);
+  }
   const ctx = securityContext(request);
   const response = await updateSession(request, ctx.requestHeaders);
   return applySecurityHeaders(response, ctx);

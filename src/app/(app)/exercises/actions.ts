@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireProfessional, requireProfile } from "@/lib/auth";
 import { csv, done, fail, isUuid, lines, oneOf, str } from "@/lib/forms";
 import { DIFFICULTIES, EXERCISE_CATEGORIES } from "@/lib/catalog";
+import { reportError } from "@/lib/errors";
 
 function httpsOrNull(v: string | null) {
   return v && /^https:\/\//i.test(v) ? v : null;
@@ -50,7 +51,7 @@ export async function updateExercise(formData: FormData) {
   const fields = exerciseFields(formData);
   if (!fields.name) fail(`/exercises/${id}/edit`, t.common.required);
   const { data, error } = await supabase.from("exercises").update(fields).eq("id", id).select("id");
-  if (error) fail(`/exercises/${id}/edit`, error.message);
+  if (error) fail(`/exercises/${id}/edit`, reportError("(app)/exercises", error.message, t));
   if (!data?.length) fail(`/exercises/${id}`, t.common.notAllowed);
   revalidatePath(`/exercises/${id}`);
   done(`/exercises/${id}`, t.common.saved);

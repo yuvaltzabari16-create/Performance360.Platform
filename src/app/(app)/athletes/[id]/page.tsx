@@ -17,6 +17,9 @@ import { InjurySection } from "@/components/injury/InjurySection";
 import { loadInjuries } from "@/lib/injury-data";
 import { addNote, deleteNote, endRelationship, setAthleteStatus } from "../actions";
 import { addToRoster, removeFromRoster } from "../../team/actions";
+import { todayIso } from "@/lib/today";
+import { friendlyDate } from "@/lib/display-date";
+import { testName } from "@/lib/test-names";
 
 export default async function AthletePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
@@ -28,13 +31,13 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   if (!data) notFound();
   const a = data as Athlete;
   const isSelf = a.user_id === user.id;
-  const minorWithoutConsent = missingGuardianConsent(a, new Date().toISOString().slice(0, 10));
+  const minorWithoutConsent = missingGuardianConsent(a, todayIso());
   const ta = t.athletes;
 
   const [rels, assignments, completions, results, readiness, notes, dupes] = await Promise.all([
     supabase.from("coach_athlete_relationships").select("id, coach_id, kind, status, started_at").eq("athlete_id", id).eq("status", "active"),
     supabase.from("program_assignments").select("id, start_date, status, training_programs(id, title, num_weeks)").eq("athlete_id", id).eq("status", "active"),
-    supabase.from("workout_completions").select("id, completed_on, status, session_rpe, duration_min, training_sessions(title)").eq("athlete_id", id).order("completed_on", { ascending: false }).limit(8),
+    supabase.from("workout_completions").select("id, session_title, completed_on, status, session_rpe, duration_min, training_sessions(title)").eq("athlete_id", id).order("completed_on", { ascending: false }).limit(8),
     supabase.from("test_results").select("id, test_id, tested_on, side, trials, method").eq("athlete_id", id).order("tested_on", { ascending: false }).limit(200),
     supabase.from("readiness_entries").select("*").eq("athlete_id", id).order("entry_date", { ascending: false }).limit(28),
     supabase.from("athlete_notes").select("id, body, shared_with_athlete, created_at, author_id").eq("athlete_id", id).order("created_at", { ascending: false }).limit(30),
@@ -164,8 +167,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   return (
                     <li key={`${r.def.id}${r.side}`} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                       <div>
-                        <div className="font-medium text-ink"><bdi>{r.def.name}</bdi>{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`}</div>
-                        <div className="text-xs text-muted">{r.date}{r.method && ` · ${r.method}`}</div>
+                        <div className="font-medium text-ink"><bdi>{testName(r.def.name, profile.locale)}</bdi>{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`}</div>
+                        <div className="text-xs text-muted">{friendlyDate(r.date, profile.locale, todayIso())}{r.method && ` · ${r.method}`}</div>
                       </div>
                       <div className="text-end">
                         <div className="num font-semibold">{r.best ?? "—"} {r.def.unit}</div>
@@ -204,8 +207,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   return (
                     <li key={c.id} className="flex items-center justify-between py-2.5">
                       <div>
-                        <div className="font-medium">{session?.title ?? "—"}</div>
-                        <div className="text-xs text-muted">{c.completed_on}</div>
+                        <div className="font-medium">{session?.title ?? c.session_title ?? "—"}</div>
+                        <div className="text-xs text-muted">{friendlyDate(c.completed_on, profile.locale, todayIso())}</div>
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge tone={c.status === "completed" ? "green" : c.status === "partial" ? "amber" : "gray"}>{t.training[c.status as "completed" | "partial" | "skipped"]}</Badge>
@@ -224,7 +227,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             files={injuryFiles}
             userId={user.id}
             athleteId={a.id}
-            today={new Date().toISOString().slice(0, 10)}
+            today={todayIso()}
             locale={profile.locale}
             t={t}
             back={`/athletes/${a.id}`}
@@ -253,7 +256,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   <li key={n.id} className="rounded-lg bg-canvas p-3 text-sm">
                     <p className="whitespace-pre-line text-ink">{n.body}</p>
                     <div className="mt-2 flex items-center justify-between text-xs text-muted">
-                      <span>{new Date(n.created_at).toLocaleDateString(profile.locale)} · {nameOf(n.author_id)} · {n.shared_with_athlete ? ta.shared : ta.private}</span>
+                      <span>{friendlyDate(n.created_at.slice(0, 10), profile.locale, todayIso())} · {nameOf(n.author_id)} · {n.shared_with_athlete ? ta.shared : ta.private}</span>
                       {n.author_id === user.id && (
                         <form action={deleteNote}>
                           <input type="hidden" name="id" value={n.id} />
@@ -303,7 +306,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   return p ? (
                     <li key={as.id}>
                       <Link href={`/training/${p.id}`} className="font-medium text-ink hover:text-brand-700">{p.title}</Link>
-                      <div className="text-xs text-muted">{t.training.startDate}: {as.start_date} · {p.num_weeks} {t.common.week.toLowerCase()}</div>
+                      <div className="text-xs text-muted">{t.training.startDate}: {friendlyDate(as.start_date, profile.locale, todayIso())} · {p.num_weeks} {t.common.week.toLowerCase()}</div>
                     </li>
                   ) : null;
                 })}
@@ -326,7 +329,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   <li key={r.id} className="flex items-center justify-between gap-2">
                     <div>
                       <div className="font-medium">{nameOf(r.coach_id)}</div>
-                      <div className="text-xs text-muted">{r.kind === "primary" ? ta.primary : ta.collaborator} · {r.started_at.slice(0, 10)}</div>
+                      <div className="text-xs text-muted">{r.kind === "primary" ? ta.primary : ta.collaborator} · {friendlyDate(r.started_at.slice(0, 10), profile.locale, todayIso())}</div>
                     </div>
                     {(isSelf || r.coach_id === user.id) && (
                       <form action={endRelationship}>

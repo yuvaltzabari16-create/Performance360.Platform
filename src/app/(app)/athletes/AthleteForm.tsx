@@ -2,14 +2,17 @@ import { Card, Checkbox, Field, Input, Select, Textarea } from "@/components/ui"
 import { SubmitButton } from "@/components/ui/client";
 import type { Dictionary } from "@/lib/i18n";
 import type { Athlete, Units } from "@/lib/types";
+import { hasGuardianConsent } from "@/lib/minors";
 import { round } from "@/lib/units";
 
-export function AthleteForm({ action, athlete, t, units, cancelHref }: {
+export function AthleteForm({ action, athlete, t, units, cancelHref, selfEdit = false }: {
   action: (fd: FormData) => Promise<void>;
   athlete?: Athlete;
   t: Dictionary;
   units: Units;
   cancelHref: string;
+  /** The athlete editing their own profile: consent is shown, not editable (staff record it). */
+  selfEdit?: boolean;
 }) {
   const a = athlete;
   const ta = t.athletes;
@@ -41,7 +44,9 @@ export function AthleteForm({ action, athlete, t, units, cancelHref }: {
           <Field label={t.minors.name}><Input name="guardian_name" maxLength={120} defaultValue={a?.guardian_name ?? ""} /></Field>
           <Field label={t.minors.contact}><Input name="guardian_contact" maxLength={200} defaultValue={a?.guardian_contact ?? ""} /></Field>
           <div className="sm:col-span-2">
-            <Checkbox name="guardian_consent" label={t.minors.consent} defaultChecked={Boolean(a?.guardian_consent_at)} />
+            {selfEdit
+              ? <p className="text-sm text-ink-soft">{a && hasGuardianConsent(a) ? t.minors.consent : t.minors.selfConsentNote}</p>
+              : <Checkbox name="guardian_consent" label={t.minors.consent} defaultChecked={Boolean(a && hasGuardianConsent(a))} />}
             {a?.guardian_consent_at && a.guardian_consent_source && (
               <p className="mt-1.5 text-xs text-muted">{t.minors.recorded.replace("{date}", a.guardian_consent_at.slice(0, 10)).replace("{source}", t.minors.sources[a.guardian_consent_source])}</p>
             )}

@@ -6,27 +6,47 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { done, fail, isUuid, oneOf, str } from "@/lib/forms";
 import { IDLE_COOKIE, IDLE_OPTIONS } from "@/lib/security/idle";
+import { flashPath } from "@/lib/security/flash-server";
 
 // Server actions for the Settings → Security area. Each action re-checks who is calling.
 
 const SETTINGS = "/settings";
 const CODE = /^\d{6}$/;
 
-/** Permanently deletes the signed-in account after re-confirming email and password. */
+/**
+ * Sends a one-time code to the account's email, so people who sign in with Google or an email code
+ * (and have no password) can confirm a deletion. Uses Supabase Auth's own sign-in email.
+ */
+export async function sendDeleteCode() {
+  const { supabase, profile, t } = await requireProfile();
+  const { error } = await supabase.auth.signInWithOtp({ email: profile.email, options: { shouldCreateUser: false } });
+  if (error && !/rate|seconds|too many/i.test(error.message)) fail(SETTINGS, t.common.error);
+  done(SETTINGS, t.settings.deleteCodeSent);
+}
+
+/** Permanently deletes the signed-in account after re-confirming the email and either the password or an emailed code. */
 export async function deleteAccount(formData: FormData) {
   const { supabase, profile, t } = await requireProfile();
   const ts = t.settings;
   const typedEmail = (str(formData, "confirm_email", 320) ?? "").toLowerCase();
   const password = formData.get("password");
+  const code = (str(formData, "code", 12) ?? "").replace(/\s/g, "");
   if (typedEmail !== profile.email.toLowerCase()) fail(SETTINGS, ts.deleteWrongEmail);
-  if (typeof password !== "string" || !password) fail(SETTINGS, ts.deleteWrongPassword);
   // Re-authenticate: a stolen session alone must not be enough to erase an account.
-  const { error: authError } = await supabase.auth.signInWithPassword({ email: profile.email, password });
-  if (authError) fail(SETTINGS, ts.deleteWrongPassword);
+  if (typeof password === "string" && password) {
+    const { error: authError } = await supabase.auth.signInWithPassword({ email: profile.email, password });
+    if (authError) fail(SETTINGS, ts.deleteWrongPassword);
+  } else if (code) {
+    if (!/^\d{6,8}$/.test(code)) fail(SETTINGS, ts.deleteWrongCode);
+    const { error: codeError } = await supabase.auth.verifyOtp({ email: profile.email, token: code, type: "email" });
+    if (codeError) fail(SETTINGS, ts.deleteWrongCode);
+  } else {
+    fail(SETTINGS, ts.deleteNeedProof);
+  }
   const { error } = await supabase.rpc("delete_my_account");
   if (error) fail(SETTINGS, error.message.includes("last_director") ? ts.deleteLastDirector : t.common.error);
   await supabase.auth.signOut();
-  redirect(`/login?ok=${encodeURIComponent(ts.deleted)}`);
+  redirect(flashPath("/login", "ok", ts.deleted));
 }
 
 /** Saves the automatic sign-out choice for this browser. */

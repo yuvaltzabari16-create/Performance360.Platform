@@ -7,6 +7,8 @@ import { TEST_CATEGORIES } from "@/lib/catalog";
 import { isUuid } from "@/lib/forms";
 import type { TestDefinition } from "@/lib/types";
 import { createTestDefinition, recordTests } from "../actions";
+import { todayIso } from "@/lib/today";
+import { testName, testProtocol } from "@/lib/test-names";
 
 export const metadata = { title: "Record test" };
 
@@ -17,7 +19,7 @@ interface Row {
 
 export default async function RecordTestPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { supabase, org, t } = await requireProfessional();
+  const { supabase, org, t, profile } = await requireProfessional();
   if (org?.org_role === "director") redirect("/testing"); // the director reads results, staff record them
   const tt = t.testing;
 
@@ -66,7 +68,7 @@ export default async function RecordTestPage({ searchParams }: { searchParams: P
                 {(athletes ?? []).map((a) => <option key={a.id} value={a.id}>{a.full_name}</option>)}
               </Select>
             </Field>
-            <Field label={tt.testedOn}><Input type="date" name="tested_on" defaultValue={new Date().toISOString().slice(0, 10)} required /></Field>
+            <Field label={tt.testedOn}><Input type="date" name="tested_on" defaultValue={todayIso()} required /></Field>
             <Field label={tt.quality}>
               <Select name="data_quality" defaultValue="good">
                 {(["good", "questionable", "poor"] as const).map((q) => <option key={q} value={q}>{tt.qualities[q]}</option>)}
@@ -78,13 +80,13 @@ export default async function RecordTestPage({ searchParams }: { searchParams: P
         </Card>
 
         {rows.map((row, i) => (
-          <Card key={i} title={row.test ? `${row.test.name}${row.side !== "both" ? ` · ${tt.sides[row.side]}` : ""}` : tt.test}>
+          <Card key={i} title={row.test ? `${testName(row.test.name, profile.locale)}${row.side !== "both" ? ` · ${tt.sides[row.side]}` : ""}` : tt.test}>
             <div className="grid gap-4 sm:grid-cols-3">
               {row.test ? (
                 <>
                   <input type="hidden" name={`r${i}_test`} value={row.test.id} />
                   <input type="hidden" name={`r${i}_side`} value={row.side} />
-                  <div className="text-sm text-ink-soft sm:col-span-3">{row.test.protocol}</div>
+                  <div className="text-sm text-ink-soft sm:col-span-3">{testProtocol(row.test.name, row.test.protocol, profile.locale)}</div>
                 </>
               ) : (
                 <>
@@ -95,7 +97,7 @@ export default async function RecordTestPage({ searchParams }: { searchParams: P
                         const items = defs.filter((d) => d.category === c);
                         return items.length ? (
                           <optgroup key={c} label={tt.categories[c]}>
-                            {items.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.unit})</option>)}
+                            {items.map((d) => <option key={d.id} value={d.id}>{testName(d.name, profile.locale)} ({d.unit})</option>)}
                           </optgroup>
                         ) : null;
                       })}

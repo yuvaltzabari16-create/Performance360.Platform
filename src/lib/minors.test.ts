@@ -14,7 +14,10 @@ describe("minors", () => {
   });
   it("flags a minor without recorded consent", () => {
     expect(missingGuardianConsent({ date_of_birth: "2012-01-01", guardian_consent_at: null }, "2026-10-25")).toBe(true);
-    expect(missingGuardianConsent({ date_of_birth: "2012-01-01", guardian_consent_at: "2026-09-01" }, "2026-10-25")).toBe(false);
+    expect(missingGuardianConsent({ date_of_birth: "2012-01-01", guardian_consent_at: "2026-09-01", guardian_consent_source: "staff_recorded" }, "2026-10-25")).toBe(false);
     expect(missingGuardianConsent({ date_of_birth: "1990-01-01", guardian_consent_at: null }, "2026-10-25")).toBe(false);
+  });
+  it("does not count an athlete's own declaration as consent", () => {
+    expect(missingGuardianConsent({ date_of_birth: "2012-01-01", guardian_consent_at: "2026-09-01", guardian_consent_source: "athlete_declared" }, "2026-10-25")).toBe(true);
   });
 });

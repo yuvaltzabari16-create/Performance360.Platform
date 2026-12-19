@@ -11,9 +11,10 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   const theme = await getTheme();
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between px-4 py-5 sm:px-8">
-        <Link href="/"><Logo className="text-lg text-ink" /></Link>
-        <span className="flex items-center gap-2"><ThemeSwitch current={theme} labels={{ system: t.settings.themeNames.system, light: t.settings.themeNames.light, dark: t.settings.themeNames.dark }} /><LanguageSwitch locale={locale} next="/login" className="text-ink-soft" /></span>
+      <header className="flex flex-wrap items-center justify-between gap-y-2 px-4 py-5 sm:px-8">
+        <Link href="/" className="shrink-0"><Logo className="text-lg text-ink" /></Link>
+        {/* Wraps on a narrow phone or with wider fonts instead of widening the page. */}
+        <span className="flex flex-wrap items-center justify-end gap-2"><ThemeSwitch current={theme} labels={{ system: t.settings.themeNames.system, light: t.settings.themeNames.light, dark: t.settings.themeNames.dark }} /><LanguageSwitch locale={locale} next="/login" className="text-ink-soft" /></span>
       </header>
       <main id="main-content" tabIndex={-1} className="flex flex-1 items-start justify-center px-4 pt-6 pb-16 sm:pt-14">
         <div className="w-full max-w-md rounded-3xl bg-surface/90 ring-1 ring-line/60 p-7 shadow-[var(--shadow-lift)] backdrop-blur-md sm:p-9">{children}</div>

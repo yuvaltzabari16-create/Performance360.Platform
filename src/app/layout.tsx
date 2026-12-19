@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale} dir={dirFor(locale)} data-theme={themeAttr(theme)} data-text={textSize} data-motion={motion}>
       <body className="min-h-dvh">
         {/* Keyboard users can jump past the navigation; visible only while focused. */}
-        <a href="#main-content" className="sr-only z-50 rounded-xl bg-surface px-4 py-2 text-sm font-medium text-brand-800 shadow focus:not-sr-only focus:fixed focus:start-3 focus:top-3">
+        <a href="#main-content" style={{ margin: 0 }} className="sr-only start-0 top-0 z-50 rounded-xl bg-surface text-sm font-medium text-brand-800 shadow focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:px-4 focus:py-2">
           {getDictionary(locale).legal.skipToContent}
         </a>
         {children}

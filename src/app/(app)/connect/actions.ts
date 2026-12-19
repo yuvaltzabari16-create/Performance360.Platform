@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { bool, fail, str } from "@/lib/forms";
+import { flashPath } from "@/lib/security/flash-server";
 
 const COACH_RE = /^P360-[A-Z0-9]{6}$/;
 const TEAM_RE = /^TEAM-[A-Z0-9]{6}$/;
@@ -19,9 +20,9 @@ export async function connectWithCode(formData: FormData) {
   switch (data as string) {
     case "connected":
       revalidatePath("/", "layout");
-      redirect(`/connect?ok=${encodeURIComponent(t.connect.connected)}`);
+      redirect(flashPath("/connect", "ok", t.connect.connected));
     case "already_connected":
-      redirect(`/connect?ok=${encodeURIComponent(t.connect.already)}`);
+      redirect(flashPath("/connect", "ok", t.connect.already));
     case "needs_transfer_confirmation":
       redirect(`/connect?code=${code}&transfer=1`);
     case "not_athlete":
@@ -38,5 +39,5 @@ export async function leaveTeamAsAthlete(formData: FormData) {
   const { error } = await supabase.rpc("leave_org_as_athlete", { p_org: org });
   if (error) fail("/connect", t.common.notAllowed);
   revalidatePath("/", "layout");
-  redirect(`/connect?ok=${encodeURIComponent(t.team.left)}`);
+  redirect(flashPath("/connect", "ok", t.team.left));
 }

@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import { friendlyDate } from "@/lib/display-date";
 import Link from "next/link";
 import { Badge, Card, Checkbox, EmptyState, Field, FlashMessage, Input, PageHeader, Table, Td, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/client";
@@ -9,10 +10,12 @@ import { readinessFlag, wellnessIndex } from "@/lib/metrics";
 import type { ReadinessEntry } from "@/lib/types";
 import { round } from "@/lib/units";
 import { submitReadiness } from "./actions";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { todayIso } from "@/lib/today";
 
 export const metadata = { title: "Readiness" };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIso();
 
 function ScaleInput({ name, label, hint, value }: { name: string; label: string; hint: string; value: number | null | undefined }) {
   return (
@@ -44,7 +47,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
 }
 
 async function AthleteReadiness({ sp, t }: { sp: Record<string, string | undefined>; t: Dictionary }) {
-  const { supabase } = await requireProfile();
+  const { supabase, profile } = await requireProfile();
   const tr = t.readiness;
   const athleteId = await getMyAthleteId();
   const { data } = athleteId
@@ -87,7 +90,7 @@ async function AthleteReadiness({ sp, t }: { sp: Record<string, string | undefin
               <ul className="divide-y divide-line text-sm">
                 {entries.slice(0, 14).map((e) => (
                   <li key={e.id} className="flex justify-between py-2">
-                    <span className="num">{e.entry_date}</span>
+                    <span>{friendlyDate(e.entry_date, profile.locale, today())}</span>
                     <span className="num text-ink-soft">{wellnessIndex(e) == null ? "—" : round(wellnessIndex(e)!, 1)}{e.sleep_hours != null && ` · ${e.sleep_hours}h`}{e.pain_reported && <Icon name="warning" className="ms-1 size-3.5" />}</span>
                   </li>
                 ))}
@@ -107,7 +110,7 @@ async function CoachReadiness({ sp, t }: { sp: Record<string, string | undefined
   const since = new Date(new Date(date + "T00:00:00Z").getTime() - 21 * 86400000).toISOString().slice(0, 10);
   const [{ data: athletes }, { data: entriesData }] = await Promise.all([
     supabase.from("athletes").select("id, full_name, sport, team_name").eq("status", "active").order("full_name").limit(500),
-    supabase.from("readiness_entries").select("*").gte("entry_date", since).lte("entry_date", date).order("entry_date", { ascending: false }).limit(5000),
+    fetchAll((from, to) => supabase.from("readiness_entries").select("*").gte("entry_date", since).lte("entry_date", date).order("entry_date", { ascending: false }).order("id").range(from, to)),
   ]);
   const entries = (entriesData ?? []) as ReadinessEntry[];
   const byAthlete = new Map<string, ReadinessEntry[]>();

@@ -5,6 +5,7 @@ import { requireProfessional } from "@/lib/auth";
 import { FIELD_COLUMNS, isFieldKey, parseField } from "@/lib/builder-fields";
 import { SESSION_SECTIONS } from "@/lib/catalog";
 import { isUuid } from "@/lib/forms";
+import { reportError } from "@/lib/errors";
 
 // Server actions behind the workout builder. They return a result instead of redirecting so the
 // builder can update in place. Ownership is enforced by row-level security on session_exercises.
@@ -21,7 +22,7 @@ export async function patchExerciseField(input: { id: string; programId: string;
   // Only the columns that belong to this field can change.
   const patch = Object.fromEntries(Object.entries(parsed.patch).filter(([k]) => (FIELD_COLUMNS[input.field as keyof typeof FIELD_COLUMNS] as string[]).includes(k)));
   const { data, error } = await supabase.from("session_exercises").update(patch).eq("id", input.id).select("id");
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: reportError("(app)/training/builder-actions", error.message, t) };
   if (!data?.length) return { ok: false, error: t.common.notAllowed };
   refresh(input.programId);
   return { ok: true };
@@ -47,7 +48,7 @@ export async function addExerciseToSession(input: {
   const { error } = await supabase.from("session_exercises").insert({
     session_id: input.sessionId, exercise_id: exerciseId, exercise_name: name, section, position: (last?.position ?? -1) + 1,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: reportError("(app)/training/builder-actions", error.message, t) };
   refresh(input.programId);
   return { ok: true };
 }
@@ -56,7 +57,7 @@ export async function removeExercise(input: { id: string; programId: string }): 
   const { supabase, t } = await requireProfessional();
   if (!isUuid(input.id) || !isUuid(input.programId)) return { ok: false, error: t.common.error };
   const { error } = await supabase.from("session_exercises").delete().eq("id", input.id);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: reportError("(app)/training/builder-actions", error.message, t) };
   refresh(input.programId);
   return { ok: true };
 }
@@ -70,7 +71,7 @@ export async function duplicateExercise(input: { id: string; programId: string }
   const { id: _id, created_at: _c, updated_at: _u, ...copy } = src as Record<string, unknown>;
   void _id; void _c; void _u;
   const { error } = await supabase.from("session_exercises").insert({ ...copy, position: (last?.position ?? -1) + 1 });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: reportError("(app)/training/builder-actions", error.message, t) };
   refresh(input.programId);
   return { ok: true };
 }
@@ -107,7 +108,7 @@ export async function saveSessionMeta(input: {
     .update({ title, week_number: clamp(input.week, 1, 104), day_number: clamp(input.day, 1, 7), planned_duration_min: minutes, notes: String(input.notes ?? "").trim().slice(0, 5000) || null })
     .eq("id", input.id)
     .select("id");
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: reportError("(app)/training/builder-actions", error.message, t) };
   if (!data?.length) return { ok: false, error: t.common.notAllowed };
   refresh(input.programId);
   return { ok: true };

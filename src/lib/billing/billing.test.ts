@@ -2,7 +2,10 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { withCheckoutContext } from "../payments/config";
 import { describeBilling, isLockExempt } from "./state";
-import { toBillingUpdate, verifyStripeSignature } from "./stripe";
+import { checkoutReference, readCheckoutReference, toBillingUpdate as toUpdate, verifyStripeSignature } from "./stripe";
+
+const SECRET = "whsec_test";
+const toBillingUpdate = (e: unknown) => toUpdate(e, SECRET);
 
 const sign = (payload: string, secret: string, t: number) => `t=${t},v1=${createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex")}`;
 
@@ -23,8 +26,19 @@ describe("verifyStripeSignature", () => {
 describe("toBillingUpdate", () => {
   const org = "11111111-2222-4333-8444-555555555555";
   it("reads a completed subscription checkout and the team that paid", () => {
-    expect(toBillingUpdate({ type: "checkout.session.completed", data: { object: { mode: "subscription", client_reference_id: org, customer: "cus_1", subscription: "sub_1", payment_status: "paid" } } }))
-      .toEqual({ orgId: org, customerId: "cus_1", subscriptionId: "sub_1", planId: null, status: "active", periodEnd: null });
+    expect(toBillingUpdate({ type: "checkout.session.completed", created: 1_800_000_000, data: { object: { mode: "subscription", client_reference_id: checkoutReference(org, SECRET), customer: "cus_1", subscription: "sub_1", payment_status: "paid" } } }))
+      .toEqual({ orgId: org, customerId: "cus_1", subscriptionId: "sub_1", planId: null, status: "active", periodEnd: null, eventAt: "2027-01-15T08:00:00.000Z" });
+  });
+  it("trusts the team id only with a valid signature, so it cannot be edited in the payment link", () => {
+    const other = "99999999-2222-4333-8444-555555555555";
+    const ref = checkoutReference(org, SECRET);
+    expect(readCheckoutReference(ref, SECRET)).toBe(org);
+    expect(readCheckoutReference(org, SECRET)).toBeNull();
+    expect(readCheckoutReference(ref.replace(org, other), SECRET)).toBeNull();
+    expect(readCheckoutReference(`${other}_${ref.split("_")[1]}`, SECRET)).toBeNull();
+    expect(readCheckoutReference(ref, "whsec_other")).toBeNull();
+    expect(readCheckoutReference(`${ref}_x`, SECRET)).toBeNull();
+    expect(toBillingUpdate({ type: "checkout.session.completed", data: { object: { mode: "subscription", client_reference_id: other, customer: "c", subscription: "s", payment_status: "paid" } } })?.orgId).toBeNull();
   });
   it("ignores one-time payments and a client reference that is not a team id", () => {
     expect(toBillingUpdate({ type: "checkout.session.completed", data: { object: { mode: "payment" } } })).toBeNull();

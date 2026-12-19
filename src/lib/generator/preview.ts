@@ -30,6 +30,8 @@ export interface WorkoutPreview {
   /** Exercises that matched the library / were suggested in total. */
   matched: number;
   suggested: number;
+  /** How the request was read (avoided areas, level, equipment), shown before the coach accepts. */
+  understood: string[];
 }
 
 /** Same normalisation as the library import: lowercase letters/digits, trailing "s" dropped. */
@@ -66,7 +68,7 @@ function valuesFor(raw: RawExercise): Partial<Record<FieldKey, string>> {
 /** Validates the generated workout against the library and returns a preview the coach can accept. */
 export function buildPreview(raw: unknown, library: LibraryRef[]): WorkoutPreview | null {
   if (!raw || typeof raw !== "object") return null;
-  const data = raw as { title?: unknown; blocks?: unknown };
+  const data = raw as { title?: unknown; blocks?: unknown; understood?: unknown };
   if (!Array.isArray(data.blocks)) return null;
   const byKey = new Map(library.map((l) => [exerciseKey(l.name), l]));
   let suggested = 0;
@@ -87,5 +89,6 @@ export function buildPreview(raw: unknown, library: LibraryRef[]): WorkoutPrevie
   }
   if (blocks.length === 0) return null;
   const title = (typeof data.title === "string" ? data.title : "").trim().slice(0, 160);
-  return { title, blocks, matched, suggested };
+  const understood = Array.isArray(data.understood) ? data.understood.filter((l): l is string => typeof l === "string").slice(0, 8).map((l) => l.slice(0, 200)) : [];
+  return { title, blocks, matched, suggested, understood };
 }

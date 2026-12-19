@@ -1,6 +1,8 @@
 import { Icon } from "@/components/ui/Icon";
 import Link from "next/link";
-import { Badge, ButtonLink, Card, EmptyState, PageHeader, Stat } from "@/components/ui";
+import { Avatar, Badge, ButtonLink, Card, EmptyState, PageHeader, Stat } from "@/components/ui";
+import { friendlyDate, longDate, partOfDay } from "@/lib/display-date";
+import { appHour } from "@/lib/today";
 import { requireProfile } from "@/lib/auth";
 import type { Dictionary } from "@/lib/i18n";
 import { bestTrial, readinessFlag, wellnessIndex } from "@/lib/metrics";
@@ -10,6 +12,8 @@ import { OpenInjuriesCard, type OpenInjury } from "@/components/injury/OpenInjur
 import { AlertsCard } from "@/components/dashboard/AlertsCard";
 import { staffAlerts } from "@/lib/alerts";
 import { isoDaysAgo } from "./dates";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { testName } from "@/lib/test-names";
 
 // All figures below are counted from the database; nothing is estimated or seeded.
 export async function CoachDashboard({ t }: { t: Dictionary }) {
@@ -24,13 +28,13 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
     supabase.from("workout_completions").select("id", { count: "exact", head: true }).gte("completed_on", isoDaysAgo(7)).neq("status", "skipped"),
     supabase.from("readiness_entries").select("id", { count: "exact", head: true }).eq("entry_date", today),
     supabase.from("test_results").select("id, athlete_id, tested_on, side, trials, test_definitions(name, unit, higher_is_better), athletes(full_name)").order("created_at", { ascending: false }).limit(6),
-    supabase.from("readiness_entries").select("*, athletes(full_name)").gte("entry_date", isoDaysAgo(21)).order("entry_date", { ascending: false }).limit(3000),
+    fetchAll((from, to) => supabase.from("readiness_entries").select("*, athletes(full_name)").gte("entry_date", isoDaysAgo(21)).order("entry_date", { ascending: false }).order("id").range(from, to)),
     supabase.from("injuries").select("id, athlete_id, body_area, stage, injury_date, athletes(full_name)").eq("status", "open").order("injury_date", { ascending: true }).limit(6),
   ]);
 
   // Alerts come from rows the database lets this person read: squad-scoped.
   const { data: loadRows } = await (
-    supabase.from("gps_session_metrics").select("athlete_id, player_load, total_distance_m, gps_sessions!inner(session_date)").gte("gps_sessions.session_date", isoDaysAgo(40)).limit(3000)
+    fetchAll((from, to) => supabase.from("gps_session_metrics").select("athlete_id, player_load, total_distance_m, gps_sessions!inner(session_date)").gte("gps_sessions.session_date", isoDaysAgo(40)).order("id").range(from, to))
   );
   const alerts = staffAlerts(
     ((loadRows ?? []) as unknown as { athlete_id: string; player_load: number | null; total_distance_m: number; gps_sessions: { session_date: string } | { session_date: string }[] }[]).map((r) => ({
@@ -61,8 +65,8 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
             {flagged.length === 0 ? <p className="text-sm text-muted">{td.noFlags}</p> : (
               <ul className="divide-y divide-line text-sm">
                 {flagged.map((e) => (
-                  <li key={e.id} className="flex items-center justify-between py-2">
-                    <Link href={`/athletes/${e.athlete_id}`} className="font-medium hover:text-brand-700">{e.athletes.full_name}</Link>
+                  <li key={e.id} className="row-hover flex items-center justify-between gap-3 py-2">
+                    <Link href={`/athletes/${e.athlete_id}`} className="flex min-w-0 items-center gap-3 font-medium hover:text-brand-700"><Avatar name={e.athletes.full_name} size="sm" /><bdi className="truncate">{e.athletes.full_name}</bdi></Link>
                     <span className="flex items-center gap-2">
                       <span className="num text-xs text-muted">{wellnessIndex(e) == null ? "—" : round(wellnessIndex(e)!, 1)}</span>
                       <Badge tone="amber">{t.readiness.flagged}{e.pain_reported && <Icon name="warning" className="ms-1 size-3.5" />}</Badge>
@@ -80,8 +84,8 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
   return (
     <>
       <PageHeader
-        title={`${td.greeting}, ${profile.full_name.split(" ")[0] || profile.email}`}
-        subtitle={t.roles[profile.role]}
+        title={`${{ morning: td.greetingMorning, afternoon: td.greetingAfternoon, evening: td.greetingEvening }[partOfDay(appHour())]}, ${profile.full_name.split(" ")[0] || profile.email}`}
+        subtitle={`${longDate(today, profile.locale)} · ${t.roles[profile.role]}`}
         actions={
           // Each role gets the shortcuts of its own work.
           orgRole === "physiotherapist" ? (
@@ -106,11 +110,11 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
         }
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Stat label={td.activeAthletes} value={athleteCount} />
-        <Stat label={td.activePrograms} value={programs.count ?? 0} />
-        <Stat label={td.sessionsLogged} value={sessions7.count ?? 0} />
-        <Stat label={td.testsThisMonth} value={tests30.count ?? 0} />
-        <Stat label={td.readinessToday} value={`${readinessToday.count ?? 0}${athleteCount ? ` / ${athleteCount}` : ""}`} />
+        <Stat label={td.activeAthletes} value={athleteCount} icon="users" />
+        <Stat label={td.activePrograms} value={programs.count ?? 0} icon="chart" tone="violet" />
+        <Stat label={td.sessionsLogged} value={sessions7.count ?? 0} icon="pulse" tone="sky" />
+        <Stat label={td.testsThisMonth} value={tests30.count ?? 0} icon="stopwatch" tone="amber" />
+        <Stat label={td.readinessToday} value={readinessToday.count ?? 0} of={athleteCount || undefined} icon="checkin" tone="rose" progress={athleteCount ? (readinessToday.count ?? 0) / athleteCount : undefined} />
       </div>
 
       {athleteCount === 0 ? (
@@ -123,7 +127,7 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
         </div>
       ) : (
         <div className="mt-6 space-y-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{td.needsAttention}</h2>
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">{flagged.length + alerts.length + (injuries.data?.length ?? 0) > 0 ? <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-400 opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-amber-500" /></span> : <span className="size-2 rounded-full bg-brand-500" />}{td.needsAttention}</h2>
           <div className="grid gap-6 lg:grid-cols-2">
 {orgRole === "physiotherapist" ? <>{injuriesCard}{readinessCard}</> : <>{readinessCard}{injuriesCard}</>}
           </div>
@@ -134,10 +138,13 @@ export async function CoachDashboard({ t }: { t: Dictionary }) {
                 {(recentTests.data ?? []).map((r) => {
                   const def = r.test_definitions as unknown as { name: string; unit: string; higher_is_better: boolean };
                   return (
-                    <li key={r.id} className="flex items-center justify-between py-2">
-                      <div>
-                        <Link href={`/testing?athlete=${r.athlete_id}`} className="font-medium hover:text-brand-700">{(r.athletes as unknown as { full_name: string }).full_name}</Link>
-                        <div className="text-xs text-muted"><bdi>{def.name}</bdi>{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`} · <span className="num whitespace-nowrap">{r.tested_on}</span></div>
+                    <li key={r.id} className="row-hover flex items-center justify-between gap-3 py-2">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar name={(r.athletes as unknown as { full_name: string }).full_name} size="sm" />
+                        <div className="min-w-0">
+                          <Link href={`/testing?athlete=${r.athlete_id}`} className="font-medium hover:text-brand-700"><bdi>{(r.athletes as unknown as { full_name: string }).full_name}</bdi></Link>
+                          <div className="text-xs text-muted"><bdi>{testName(def.name, profile.locale)}</bdi>{r.side !== "both" && ` · ${t.testing.sides[r.side as "left" | "right"]}`} · <span className="whitespace-nowrap">{friendlyDate(r.tested_on, profile.locale, today)}</span></div>
+                        </div>
                       </div>
                       <span className="num shrink-0 whitespace-nowrap font-medium">{bestTrial(r.trials as number[], def.higher_is_better)} {def.unit}</span>
                     </li>

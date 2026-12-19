@@ -18,7 +18,7 @@ export default async function EditAthletePage({ params, searchParams }: { params
     <>
       <PageHeader title={`${t.athletes.editProfile}: ${athlete.full_name}`} crumbs={profile.role === "athlete" ? [] : [{ href: "/athletes", label: t.athletes.title }, { href: `/athletes/${id}`, label: athlete.full_name }]} />
       <FlashMessage error={sp.error} />
-      <AthleteForm action={updateAthlete} athlete={athlete} t={t} units={profile.units} cancelHref={`/athletes/${id}`} />
+      <AthleteForm action={updateAthlete} athlete={athlete} t={t} units={profile.units} cancelHref={`/athletes/${id}`} selfEdit={profile.role === "athlete"} />
     </>
   );
 }

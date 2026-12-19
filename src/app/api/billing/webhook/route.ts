@@ -19,11 +19,11 @@ export async function POST(req: Request) {
   }
   let event: unknown;
   try { event = JSON.parse(body); } catch { return new NextResponse("Invalid payload", { status: 400 }); }
-  const update = toBillingUpdate(event);
+  const update = toBillingUpdate(event, secret);
   if (!update) return NextResponse.json({ ignored: true });
   const { data, error } = await admin.rpc("billing_apply", {
     p_org: update.orgId, p_customer: update.customerId, p_subscription: update.subscriptionId,
-    p_plan: update.planId, p_status: update.status, p_period_end: update.periodEnd,
+    p_plan: update.planId, p_status: update.status, p_period_end: update.periodEnd, p_event_at: update.eventAt,
   });
   // A failure to store is reported so Stripe retries; an event for a team we cannot match is acknowledged.
   if (error) return new NextResponse("Could not store the update", { status: 500 });

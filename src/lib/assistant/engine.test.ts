@@ -14,6 +14,14 @@ describe("assistantRole", () => {
   });
 });
 
+describe("export questions", () => {
+  it("an athlete asking how to export their data gets the export instructions, in both languages", () => {
+    for (const [q, lang] of [["How do I export my data?", "en"], ["Export my data", "en"], ["how can I download my data", "en"], ["איך מייצאים את הנתונים שלי?", "he"], ["איך להוריד את הנתונים שלי", "he"]] as const) {
+      expect(answer(q, "athlete", lang).topicId, q).toBe("howto-export");
+    }
+  });
+});
+
 describe("cleanHistory", () => {
   it("drops malformed turns, trims, and requires a final user turn", () => {
     expect(cleanHistory("x")).toEqual([]);

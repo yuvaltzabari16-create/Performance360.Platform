@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { requireProfessional, requireProfile } from "@/lib/auth";
 import { CYCLE_LEVELS, PROGRAM_TYPES, SESSION_SECTIONS } from "@/lib/catalog";
 import { bool, done, fail, int, isUuid, num, oneOf, str, uuid } from "@/lib/forms";
+import { todayIso } from "@/lib/today";
+import { reportError } from "@/lib/errors";
 
 const clampWeek = (n: number | null, fallback = 1) => Math.min(104, Math.max(1, n ?? fallback));
 const clampDay = (n: number | null, fallback = 1) => Math.min(7, Math.max(1, n ?? fallback));
@@ -55,7 +57,7 @@ export async function updateProgram(formData: FormData) {
     })
     .eq("id", id)
     .select("id");
-  if (error) fail(programPath(id), error.message);
+  if (error) fail(programPath(id), reportError("(app)/training", error.message, t));
   if (!data?.length) fail("/training", t.common.notAllowed);
   revalidatePath(`/training/${id}`);
   done(programPath(id), t.common.saved);
@@ -118,7 +120,7 @@ export async function addSession(formData: FormData) {
     planned_duration_min: int(formData, "planned_duration_min"),
     notes: str(formData, "notes"),
   });
-  if (error) fail(programPath(programId, week), error.message);
+  if (error) fail(programPath(programId, week), reportError("(app)/training", error.message, t));
   revalidatePath(`/training/${programId}`);
   redirect(programPath(programId, week));
 }
@@ -135,7 +137,7 @@ export async function updateSession(formData: FormData) {
     .from("training_sessions")
     .update({ title, day_number: clampDay(int(formData, "day_number")), week_number: week, planned_duration_min: int(formData, "planned_duration_min"), notes: str(formData, "notes") })
     .eq("id", id);
-  if (error) fail(programPath(programId, week), error.message);
+  if (error) fail(programPath(programId, week), reportError("(app)/training", error.message, t));
   redirect(programPath(programId, week));
 }
 
@@ -146,7 +148,7 @@ export async function deleteSession(formData: FormData) {
   const week = int(formData, "week");
   if (!id || !programId) fail("/training", t.common.notFound);
   const { error } = await supabase.from("training_sessions").delete().eq("id", id);
-  if (error) fail(programPath(programId, week), error.message);
+  if (error) fail(programPath(programId, week), reportError("(app)/training", error.message, t));
   redirect(programPath(programId, week));
 }
 
@@ -215,7 +217,7 @@ export async function addSessionExercise(formData: FormData) {
     position: (last?.position ?? -1) + 1,
     ...exerciseRowFields(formData),
   });
-  if (error) fail(programPath(programId, week), error.message);
+  if (error) fail(programPath(programId, week), reportError("(app)/training", error.message, t));
   redirect(programPath(programId, week));
 }
 
@@ -226,7 +228,7 @@ export async function updateSessionExercise(formData: FormData) {
   const week = int(formData, "week");
   if (!id || !programId) fail("/training", t.common.notFound);
   const { error } = await supabase.from("session_exercises").update(exerciseRowFields(formData)).eq("id", id);
-  if (error) fail(programPath(programId, week), error.message);
+  if (error) fail(programPath(programId, week), reportError("(app)/training", error.message, t));
   redirect(programPath(programId, week));
 }
 
@@ -253,7 +255,7 @@ export async function assignProgram(formData: FormData) {
   const { supabase, user, t } = await requireProfessional();
   const programId = uuid(formData, "program_id");
   if (!programId) fail("/training", t.common.notFound);
-  const startDate = str(formData, "start_date", 10) ?? new Date().toISOString().slice(0, 10);
+  const startDate = str(formData, "start_date", 10) ?? todayIso();
   let athleteIds = formData.getAll("athlete_ids").filter((v): v is string => typeof v === "string" && isUuid(v));
   const teamId = uuid(formData, "team_id");
   if (teamId) {
@@ -299,7 +301,7 @@ export async function logSession(formData: FormData) {
   const athleteId = uuid(formData, "athlete_id");
   if (!sessionId || !athleteId) fail("/training", t.common.notFound);
   const back = `/training/session/${sessionId}?athlete=${athleteId}`;
-  const completedOn = str(formData, "completed_on", 10) ?? new Date().toISOString().slice(0, 10);
+  const completedOn = str(formData, "completed_on", 10) ?? todayIso();
   const rpe = num(formData, "session_rpe");
   if (rpe != null && (rpe < 0 || rpe > 10)) fail(back, t.training.sessionRpe);
 
@@ -334,7 +336,7 @@ export async function logSession(formData: FormData) {
       feedback: str(formData, `fb_${seId}`, 500),
     }));
     const { error: logError } = await supabase.from("exercise_logs").upsert(logs, { onConflict: "completion_id,session_exercise_id" });
-    if (logError) fail(back, logError.message);
+    if (logError) fail(back, reportError("(app)/training", logError.message, t));
   }
   revalidatePath("/training");
   done(back, t.common.saved);

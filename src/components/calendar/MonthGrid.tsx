@@ -10,6 +10,14 @@ export const STATUS_TONE: Record<EventStatus, string> = {
   skipped: "bg-slate-100 text-slate-600 ring-slate-300 line-through",
 };
 
+/** Phone-size dots: a cell is about 50px wide there, too narrow for a name (the day panel lists them in full). */
+const DOT_TONE: Record<EventStatus, string> = {
+  planned: "bg-brand-300 ring-brand-500/40",
+  completed: "bg-brand-600 ring-brand-700/40",
+  partial: "bg-amber-400 ring-amber-600/40",
+  skipped: "bg-slate-300 ring-slate-500/40",
+};
+
 interface Chip { key: string; title: string; status: EventStatus; count: number }
 
 /** One chip per session per day; for coaches many athletes of the same session collapse into one chip. */
@@ -65,12 +73,22 @@ export function MonthGrid({ weeks, eventsByDate, selected, today, hrefFor, weekd
                 <span className={cx("num grid size-6 place-items-center rounded-full text-xs", day.iso === today ? "bg-brand-600 font-semibold text-on-brand" : "text-ink-soft")}>
                   {Number(day.iso.slice(8))}
                 </span>
+                {chips.length > 0 && (
+                  <span className="flex flex-wrap gap-1 sm:hidden">
+                    {chips.slice(0, 6).map((c) => (
+                      <span key={c.key} className={cx("size-2.5 rounded-full ring-1 ring-inset", DOT_TONE[c.status])}>
+                        <span className="sr-only"><bdi>{c.title}</bdi></span>
+                      </span>
+                    ))}
+                    {chips.length > 6 && <span className="text-[10px] leading-none text-muted">+{chips.length - 6}</span>}
+                  </span>
+                )}
                 {chips.slice(0, 3).map((c) => (
-                  <span key={c.key} className={cx("truncate rounded-lg px-2 py-0.5 text-[11px] font-medium leading-4 ring-1 ring-inset", STATUS_TONE[c.status])}>
+                  <span key={c.key} dir="auto" title={c.title} className={cx("hidden truncate rounded-lg px-2 py-0.5 text-[11px] font-medium leading-4 ring-1 ring-inset sm:block", STATUS_TONE[c.status])}>
                     <bdi>{c.title}</bdi>{c.count > 1 ? ` · ${c.count}` : ""}
                   </span>
                 ))}
-                {chips.length > 3 && <span className="text-[11px] text-muted">{moreLabel(chips.length - 3)}</span>}
+                {chips.length > 3 && <span className="hidden text-[11px] text-muted sm:block">{moreLabel(chips.length - 3)}</span>}
               </Link>
             );
           })}

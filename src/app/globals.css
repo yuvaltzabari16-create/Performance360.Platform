@@ -188,6 +188,48 @@ input.ios-switch:checked::after {
   .glass { background: none; backdrop-filter: none; }
 }
 
+/* Life: cards and tiles rise in one after another, numbers count up, bars fill. All of it is switched off by
+   "reduce motion" (above), and every element is already in its final place if the animation never runs. */
+@keyframes rise {
+  from { opacity: 0.001; transform: translateY(10px) scale(0.99); }
+}
+.rise {
+  animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+.rise:nth-child(2) { --i: 1; } .rise:nth-child(3) { --i: 2; } .rise:nth-child(4) { --i: 3; }
+.rise:nth-child(5) { --i: 4; } .rise:nth-child(6) { --i: 5; } .rise:nth-child(n + 7) { --i: 6; }
+@property --n {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+@keyframes count-up {
+  from { --n: 0; }
+}
+.count-up {
+  --n: var(--to);
+  counter-reset: n var(--n);
+  animation: count-up 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.count-up::after { content: counter(n); }
+@keyframes grow-bar {
+  from { transform: scaleX(0); }
+}
+.grow-bar {
+  transform-origin: left;
+  animation: grow-bar 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+[dir="rtl"] .grow-bar { transform-origin: right; }
+/* rows in lists answer the pointer */
+.row-hover {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.875rem;
+  transition: background-color 0.2s;
+}
+.row-hover:hover { background-color: color-mix(in srgb, var(--color-brand-500) 7%, transparent); }
+
 /* Display settings from Settings: text size scales everything (the app is built in rem), and "reduce motion" switches animation off. */
 html[data-text="small"] { font-size: 15px; }
 html[data-text="large"] { font-size: 18px; }

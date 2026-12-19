@@ -16,7 +16,22 @@ const minAgeMs = () => {
   const n = Number(process.env.BOT_GUARD_MIN_MS);
   return Number.isFinite(n) && n >= 0 ? n : 1200;
 };
-const secret = () => process.env.BOT_GUARD_SECRET || SUPABASE_KEY || "dev-only-secret";
+/**
+ * The key that signs form timestamps. It must be secret: the Supabase anon key is public (it ships to every
+ * browser), so a token signed with it can be forged. Order: BOT_GUARD_SECRET, then a value derived from the
+ * server-only service-role key, and only then the anon key, with a warning in the server log.
+ */
+let warned = false;
+export function botGuardSecret(env: Record<string, string | undefined> = process.env): string {
+  if (env.BOT_GUARD_SECRET) return env.BOT_GUARD_SECRET;
+  if (env.SUPABASE_SERVICE_ROLE_KEY) return `bot-guard:${env.SUPABASE_SERVICE_ROLE_KEY}`;
+  if (env.NODE_ENV === "production" && !warned) {
+    warned = true;
+    console.warn("BOT_GUARD_SECRET is not set: form tokens are signed with a public key and can be forged. Set BOT_GUARD_SECRET.");
+  }
+  return SUPABASE_KEY || "dev-only-secret";
+}
+const secret = () => botGuardSecret();
 
 const toHex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 

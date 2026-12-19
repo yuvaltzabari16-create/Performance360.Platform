@@ -22,6 +22,8 @@ export interface Workload {
 
 export const HIGH_RATIO = 1.5;
 export const LOW_RATIO = 0.8;
+/** Days of history needed before a ratio is shown: one full chronic window. */
+export const FULL_HISTORY_DAYS = 28;
 const DAY = 86_400_000;
 
 export function statusOf(ratio: number | null): WorkloadStatus {
@@ -43,9 +45,11 @@ export function workloads(entries: LoadEntry[], asOf?: string): Workload[] {
     const acute = inWindow(7).reduce((a, e) => a + e.load, 0);
     const month = inWindow(28);
     const chronic = month.reduce((a, e) => a + e.load, 0) / 4;
-    // Less than two weeks of history makes the chronic figure meaningless.
+    // The chronic figure is a 28-day total divided by 4. With less than 28 days of history that
+    // understates the usual load, so a steady new athlete would look like a spike. Say "not enough
+    // history" until a full 28-day window exists.
     const history = Math.max(...list.map((e) => ageDays(e.date)));
-    const ratio = chronic > 0 && history >= 14 ? Math.round((acute / chronic) * 100) / 100 : null;
+    const ratio = chronic > 0 && history >= FULL_HISTORY_DAYS - 1 ? Math.round((acute / chronic) * 100) / 100 : null;
     out.push({ athleteId, acute: Math.round(acute), chronic: Math.round(chronic), ratio, status: statusOf(ratio) });
   }
   const rank = { high: 0, low: 1, ok: 2, unknown: 3 } as const;

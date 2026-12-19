@@ -97,7 +97,7 @@ test.describe.serial("Security features", () => {
     await expect(page.getByText("signed out after a period of inactivity")).toBeVisible();
   });
 
-  test("account deletion needs the email and password, then removes the account", async ({ browser }) => {
+  test("account deletion needs the email and a password (or emailed code), then removes the account", async ({ browser }) => {
     const who = user("del");
     const page = await (await browser.newContext()).newPage();
     await register(page, who);
@@ -112,6 +112,10 @@ test.describe.serial("Security features", () => {
     await card.getByLabel("Current password").fill("wrong-password-1");
     await card.getByRole("button", { name: "Delete my account permanently" }).click();
     await expect(alertBox(page)).toContainText("password is incorrect");
+    // Neither a password nor an emailed code: nothing happens.
+    await card.getByLabel("Type your email address to confirm").fill(who.email);
+    await card.getByRole("button", { name: "Delete my account permanently" }).click();
+    await expect(alertBox(page)).toContainText("or the code we email you");
     await card.getByLabel("Type your email address to confirm").fill(who.email);
     await card.getByLabel("Current password").fill(password);
     await card.getByRole("button", { name: "Delete my account permanently" }).click();
@@ -123,4 +127,41 @@ test.describe.serial("Security features", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(alertBox(page)).toContainText("incorrect");
   });
+});
+
+test("the hidden bot trap does not widen the sign-in pages in Hebrew at phone width @public", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.addCookies([{ name: "p360-locale", value: "he", url: baseURL ?? "http://localhost:3000" }]);
+  const page = await context.newPage();
+  for (const path of ["/login", "/signup"]) {
+    await page.goto(path);
+    const { scroll, client, wide } = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const wide = [...document.querySelectorAll("body *")]
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && (r.right > width + 0.5 || r.left < -0.5))
+        .slice(0, 8)
+        .map(({ el, r }) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 50)} [${Math.round(r.left)}, ${Math.round(r.right)}]`);
+      return { scroll: document.documentElement.scrollWidth, client: width, wide };
+    });
+    // On failure the message names the elements that reach past the edge.
+    expect(scroll, `${path} has no sideways scroll; past the edge: ${wide.join("; ") || "none"}`).toBeLessThanOrEqual(client);
+  }
+  await context.close();
+});
+
+test("the home page fits a phone in both languages, with Sign in on screen @public", async ({ browser, baseURL }) => {
+  for (const [locale, signIn] of [["en", "Sign in"], ["he", "התחברות"]] as const) {
+    for (const width of [360, 390]) {
+      const context = await browser.newContext({ viewport: { width, height: 800 } });
+      await context.addCookies([{ name: "p360-locale", value: locale, url: baseURL ?? "http://localhost:3000" }]);
+      const page = await context.newPage();
+      await page.goto("/");
+      const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      expect(scroll, `${locale} ${width}px has no sideways scroll`).toBeLessThanOrEqual(client);
+      const box = await page.locator("header").getByRole("link", { name: signIn }).boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= width, `${locale} ${width}px: ${signIn} is on screen`).toBeTruthy();
+      await context.close();
+    }
+  }
 });

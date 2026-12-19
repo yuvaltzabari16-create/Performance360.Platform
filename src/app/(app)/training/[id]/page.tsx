@@ -16,6 +16,8 @@ import {
   addPhase, addSession, assignProgram, cancelAssignment, copySession, deletePhase, deleteSession,
   duplicateProgram, duplicateWeek, saveVersion, updateProgram,
 } from "../actions";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { todayIso } from "@/lib/today";
 
 export default async function ProgramPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
@@ -50,7 +52,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
   // Owner-only data for editing and assignment.
   const [libRes, athletesRes, teamsRes, completionsRes] = isOwner
     ? await Promise.all([
-        supabase.from("exercises").select("id, name, category, thumbnail_url, video_url").eq("archived", false).order("name").limit(1000),
+        fetchAll((from, to) => supabase.from("exercises").select("id, name, category, thumbnail_url, video_url").eq("archived", false).order("name").order("id").range(from, to)),
         supabase.from("athletes").select("id, full_name").eq("status", "active").order("full_name").limit(500),
         supabase.from("teams").select("id, name").eq("owner_id", user.id).eq("status", "active").order("name"),
         sessions.length
@@ -348,7 +350,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
                     </Select>
                   </Field>
                 )}
-                <Field label={tt.startDate}><Input type="date" name="start_date" defaultValue={new Date().toISOString().slice(0, 10)} required /></Field>
+                <Field label={tt.startDate}><Input type="date" name="start_date" defaultValue={todayIso()} required /></Field>
                 <SubmitButton>{tt.assignTo}</SubmitButton>
               </form>
               <div className="mt-5 border-t border-line pt-4">

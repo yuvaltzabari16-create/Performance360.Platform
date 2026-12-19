@@ -7,7 +7,7 @@ describe("workloads", () => {
   it("is empty without sessions", () => expect(workloads([])).toEqual([]));
 
   it("gives a steady athlete a ratio near 1", () => {
-    const entries = [0, 7, 14, 21].map((n) => ({ athleteId: "a", date: day(n), load: 100 }));
+    const entries = Array.from({ length: 28 }, (_, n) => ({ athleteId: "a", date: day(n), load: 100 }));
     const [w] = workloads(entries);
     expect(w.ratio).toBe(1);
     expect(w.status).toBe("ok");
@@ -30,9 +30,16 @@ describe("workloads", () => {
   });
 
   it("lists the riskiest athlete first", () => {
-    const base = [{ date: day(0), load: 100 }, { date: day(14), load: 100 }, { date: day(21), load: 100 }];
+    const base = [{ date: day(0), load: 100 }, { date: day(14), load: 100 }, { date: day(21), load: 100 }, { date: day(27), load: 100 }];
     const entries = [...base.map((e) => ({ ...e, athleteId: "ok" })), ...base.map((e) => ({ ...e, athleteId: "hot", load: e.date === day(0) ? 600 : 50 }))];
     expect(workloads(entries)[0].athleteId).toBe("hot");
+  });
+
+  it("does not flag a new athlete who trains the same every day for two weeks", () => {
+    const daily = (days: number) => Array.from({ length: days }, (_, n) => ({ athleteId: "a", date: day(n), load: 100 }));
+    expect(workloads(daily(14))[0]).toMatchObject({ ratio: null, status: "unknown" });
+    expect(workloads(daily(27))[0].status).toBe("unknown");
+    expect(workloads(daily(28))[0]).toMatchObject({ ratio: 1, status: "ok" });
   });
 
   it("classifies the boundaries", () => {

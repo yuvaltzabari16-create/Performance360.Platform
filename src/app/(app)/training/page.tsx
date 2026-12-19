@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { todayIso } from "@/lib/today";
+import { friendlyDate } from "@/lib/display-date";
 import { Badge, ButtonLink, Card, EmptyState, FlashMessage, PageHeader, Table, Td } from "@/components/ui";
 import { BarsChart } from "@/components/charts/BarsChart";
 import { getMyAthleteId, requireProfile } from "@/lib/auth";
@@ -74,7 +76,7 @@ function isoWeekStart(d: string) {
 }
 
 async function AthleteTraining({ sp }: { sp: Record<string, string | undefined> }) {
-  const { supabase, t } = await requireProfile();
+  const { supabase, t, profile } = await requireProfile();
   const tt = t.training;
   const athleteId = await getMyAthleteId();
   if (!athleteId) {
@@ -87,7 +89,7 @@ async function AthleteTraining({ sp }: { sp: Record<string, string | undefined> 
   }
   const [{ data: assignments }, { data: completions }] = await Promise.all([
     supabase.from("program_assignments").select("id, start_date, training_programs(id, title, num_weeks, goal)").eq("athlete_id", athleteId).eq("status", "active"),
-    supabase.from("workout_completions").select("id, session_id, completed_on, status, session_rpe, duration_min, training_sessions(title)").eq("athlete_id", athleteId).order("completed_on", { ascending: false }).limit(60),
+    supabase.from("workout_completions").select("id, session_id, session_title, completed_on, status, session_rpe, duration_min, training_sessions(title)").eq("athlete_id", athleteId).order("completed_on", { ascending: false }).limit(60),
   ]);
   const programIds = (assignments ?? []).map((a) => (a.training_programs as unknown as { id: string }).id);
   const { data: sessions } = programIds.length
@@ -147,9 +149,9 @@ async function AthleteTraining({ sp }: { sp: Record<string, string | undefined> 
           {(completions ?? []).length === 0 ? <p className="text-sm text-muted">{tt.noHistory}</p> : (
             <ul className="divide-y divide-line text-sm">
               {(completions ?? []).slice(0, 10).map((c) => (
-                <li key={c.id} className="flex justify-between py-2">
-                  <span>{(c.training_sessions as unknown as { title: string } | null)?.title ?? "—"}</span>
-                  <span className="num text-xs text-muted">{c.completed_on}{c.session_rpe != null && ` · RPE ${c.session_rpe}`}</span>
+                <li key={c.id} className="row-hover flex justify-between gap-3 py-2">
+                  <span>{(c.training_sessions as unknown as { title: string } | null)?.title ?? c.session_title ?? "—"}</span>
+                  <span className="text-xs text-muted">{friendlyDate(c.completed_on, profile.locale, todayIso())}{c.session_rpe != null && ` · RPE ${c.session_rpe}`}</span>
                 </li>
               ))}
             </ul>

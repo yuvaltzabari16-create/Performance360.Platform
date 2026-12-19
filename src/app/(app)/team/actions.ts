@@ -5,15 +5,17 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { done, fail, oneOf, safeNext, str, uuid } from "@/lib/forms";
 import { ORG_ROLES } from "@/lib/types";
+import { reportError } from "@/lib/errors";
+import { flashPath } from "@/lib/security/flash-server";
 
 const errorText = (message: string, fallback: string, lastDirector: string) =>
-  message.includes("at least one director") ? lastDirector : message.includes("not allowed") || message.includes("only the director") ? fallback : message;
+  message.includes("at least one director") ? lastDirector : message.includes("not allowed") || message.includes("only the director") ? fallback : null;
 
 export async function createInvite(formData: FormData) {
   const { supabase, t } = await requireProfile();
   const role = oneOf(formData, "org_role", ORG_ROLES, "head_coach");
   const { error } = await supabase.rpc("create_staff_invite", { p_org_role: role });
-  if (error) fail("/team", errorText(error.message, t.common.notAllowed, t.team.lastDirector));
+  if (error) fail("/team", errorText(error.message, t.common.notAllowed, t.team.lastDirector) ?? reportError("team", error.message, t));
   revalidatePath("/team");
   done("/team", t.team.inviteCreated);
 }
@@ -41,7 +43,7 @@ export async function changeMemberRole(formData: FormData) {
   const user = uuid(formData, "user_id");
   if (!user) fail("/team", t.common.notFound);
   const { error } = await supabase.rpc("set_org_member_role", { p_user: user, p_org_role: oneOf(formData, "org_role", ORG_ROLES, "other_staff") });
-  if (error) fail("/team", errorText(error.message, t.common.notAllowed, t.team.lastDirector));
+  if (error) fail("/team", errorText(error.message, t.common.notAllowed, t.team.lastDirector) ?? reportError("team", error.message, t));
   revalidatePath("/team");
   done("/team", t.team.roleChanged);
 }
@@ -51,7 +53,7 @@ export async function removeMember(formData: FormData) {
   const user = uuid(formData, "user_id");
   if (!user) fail("/team", t.common.notFound);
   const { error } = await supabase.rpc("remove_org_member", { p_user: user });
-  if (error) fail("/team", errorText(error.message, t.common.notAllowed, t.team.lastDirector));
+  if (error) fail("/team", errorText(error.message, t.common.notAllowed, t.team.lastDirector) ?? reportError("team", error.message, t));
   revalidatePath("/", "layout");
   done("/team", t.team.removedMember);
 }
@@ -59,9 +61,9 @@ export async function removeMember(formData: FormData) {
 export async function leaveTeam() {
   const { supabase, user, t } = await requireProfile();
   const { error } = await supabase.rpc("remove_org_member", { p_user: user.id });
-  if (error) fail("/team", errorText(error.message, t.common.notAllowed, t.team.lastDirector));
+  if (error) fail("/team", errorText(error.message, t.common.notAllowed, t.team.lastDirector) ?? reportError("team", error.message, t));
   revalidatePath("/", "layout");
-  redirect(`/dashboard?ok=${encodeURIComponent(t.team.left)}`);
+  redirect(flashPath("/dashboard", "ok", t.team.left));
 }
 
 export async function addToRoster(formData: FormData) {
@@ -98,10 +100,10 @@ export async function joinTeamExisting(formData: FormData) {
   const back = `/team/join?code=${code}`;
   if (!/^STAFF-[A-Z0-9]{6}$/.test(code)) fail("/team/join", t.onboarding.invalidStaffCode);
   const { data, error } = await supabase.rpc("join_organization", { p_code: code, p_full_name: null });
-  if (error) fail(back, error.message);
+  if (error) fail(back, reportError("(app)/team", error.message, t));
   revalidatePath("/", "layout");
   switch (data as string) {
-    case "joined": redirect(`/team?ok=${encodeURIComponent(t.team.joined)}`);
+    case "joined": redirect(flashPath("/team", "ok", t.team.joined));
     case "already_member": fail(back, t.onboarding.alreadyMember);
     case "not_allowed": fail(back, t.onboarding.notAllowed);
     default: fail(back, t.onboarding.invalidStaffCode);

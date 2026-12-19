@@ -98,7 +98,7 @@ const AREA_LOAD: Record<Area, { muscles: string[]; patterns: string[] }> = {
   groin: { muscles: ["adductors"], patterns: ["hip adduction", "hip abduction"] },
   calf: { muscles: ["calves"], patterns: ["ankle plantarflexion"] },
   ankle: { muscles: ["calves"], patterns: ["ankle", "jump", "change of direction"] },
-  knee: { muscles: ["knee"], patterns: ["squat", "jump", "knee extension", "knee flexion"] },
+  knee: { muscles: ["knee"], patterns: ["squat", "lunge", "jump", "knee extension", "knee flexion", "post-op knee", "change of direction"] },
   hip: { muscles: ["hips", "glute medius"], patterns: ["hip abduction", "hip adduction"] },
   back: { muscles: [], patterns: ["hinge", "rotation", "lateral flexion"] },
   shoulder: { muscles: ["shoulders", "shoulder", "rotator cuff"], patterns: ["shoulder", "vertical", "horizontal push", "throw"] },
@@ -124,14 +124,24 @@ const touches = (e: LibraryExercise, area: Area) => {
 function allowed(e: LibraryExercise, spec: WorkoutSpec, plan: BlockPlan): boolean {
   const level = RANK[(e.difficulty as Level) ?? "intermediate"] ?? 1;
   const gentle = spec.focus === "rehab" || (spec.focus === "activation" && spec.lowFatigue);
-  const cap = plan.section === "warmup" || plan.section === "cooldown" ? 1 : gentle ? Math.min(1, RANK[spec.level]) : RANK[spec.level];
+  const cap = spec.youth ? RANK.beginner : plan.section === "warmup" || plan.section === "cooldown" ? 1 : gentle ? Math.min(1, RANK[spec.level]) : RANK[spec.level];
   if (level > cap) return false;
   const gear = (e.equipment ?? []).map(lc);
   if (gear.some((g) => spec.banned.includes(g))) return false;
+  if (spec.youth && e.category === "olympic") return false;
   if (spec.only && !gear.every((g) => g === "bodyweight" || g === "none" || spec.only!.includes(g))) return false;
+  // An area the coach said to avoid is never trained, in any session type.
+  if (spec.exclude.some((a) => touches(e, a))) return false;
   if (spec.focus !== "rehab" && spec.avoid.some((a) => touches(e, a))) return false;
   if (spec.focus === "rehab" && spec.avoid.length === 0 && gear.includes("crutches")) return false;
-  if (plan.region && spec.region !== "full") {
+  // Rehab for a named area: rehab drills written for another area (e.g. post-op knee for a shoulder) are left out.
+  const rehabbed = spec.avoid.filter((a) => !spec.exclude.includes(a));
+  if (spec.focus === "rehab" && rehabbed.length && e.category === "rehab" && !rehabbed.some((a) => touches(e, a))) {
+    if ((Object.keys(AREA_LOAD) as Area[]).some((a) => touches(e, a))) return false;
+  }
+  // Warm-up and cool-down follow the session's body region too, so a leg day doesn't warm up the neck.
+  const followsRegion = plan.region || plan.section === "warmup" || plan.section === "cooldown";
+  if (followsRegion && spec.region !== "full") {
     const muscles = (e.primary_muscles ?? []).map(lc);
     const set = spec.region === "lower" ? LOWER : UPPER;
     const tagged = muscles.some((m) => LOWER.includes(m) || UPPER.includes(m));
@@ -142,27 +152,35 @@ function allowed(e: LibraryExercise, spec: WorkoutSpec, plan: BlockPlan): boolea
 
 export interface GeneratedWorkout {
   title: string;
+  /** What the generator read from the request, in the request's language, for the coach to check before saving. */
+  understood: string[];
   blocks: { section: SessionSection; exercises: ReturnType<typeof prescribe>[] }[];
 }
 
 export function generateWorkout(request: string, library: LibraryExercise[], seed = 0): GeneratedWorkout | null {
   const spec = parseRequest(request);
+  // A named medical condition needs a doctor's clearance and an individual plan: never generate one.
+  if (spec.conditions.length) return null;
   const rand = rng(`${request}|${seed}`);
   const plans = PLANS[spec.focus];
   const total = Math.max(4, Math.min(16, Math.round(spec.minutes / 7)));
   const weightSum = plans.reduce((s, p) => s + p.weight, 0);
   const used = new Set<string>();
   const blocks: GeneratedWorkout["blocks"] = [];
+  const missing: SessionSection[] = [];
 
   for (const plan of plans) {
     const want = Math.max(1, Math.min(6, Math.round((plan.weight / weightSum) * total)));
     const pool = (cats: ExerciseCategory[]) => library.filter((e) => cats.includes(e.category as ExerciseCategory) && !used.has(e.id) && allowed(e, spec, plan));
     let candidates = pool(plan.cats);
     if (candidates.length < want && plan.fallback) candidates = [...candidates, ...pool(plan.fallback)];
-    if (candidates.length === 0) continue;
+    if (candidates.length === 0) {
+      if (!missing.includes(plan.section)) missing.push(plan.section);
+      continue;
+    }
 
     // Rehab for a named area: put exercises that train that area first.
-    const boosted = (e: LibraryExercise) => (spec.focus === "rehab" && spec.avoid.some((a) => touches(e, a)) ? 0 : 1);
+    const boosted = (e: LibraryExercise) => (spec.focus === "rehab" && spec.avoid.some((a) => !spec.exclude.includes(a) && touches(e, a)) ? 0 : 1);
     const shuffled = candidates.map((e) => ({ e, r: rand() })).sort((a, b) => boosted(a.e) - boosted(b.e) || a.r - b.r).map((x) => x.e);
 
     // Variety first: one exercise per movement pattern, then fill up.
@@ -178,7 +196,9 @@ export function generateWorkout(request: string, library: LibraryExercise[], see
     blocks.push({ section: plan.section, exercises: picked.map((e) => prescribe(e, plan.section, spec)) });
   }
   if (blocks.length === 0) return null;
-  return { title: titleFor(spec), blocks };
+  const covered = new Set(blocks.map((b) => b.section));
+  const gaps = missing.filter((m) => !covered.has(m));
+  return { title: titleFor(spec), understood: [...understoodLines(spec), ...gaps.map((g) => missingLine(g, spec.language))], blocks };
 }
 
 const TITLES: Record<"en" | "he", Record<Focus, string>> = {
@@ -191,4 +211,41 @@ const REGION: Record<"en" | "he", Record<string, string>> = { en: { lower: " low
 function titleFor(spec: WorkoutSpec) {
   const l = spec.language;
   return `${TITLES[l][spec.focus]}${REGION[l][spec.region]} · ${spec.minutes} ${MIN[l]}`;
+}
+
+const AREA_NAMES: Record<"en" | "he", Record<Area, string>> = {
+  en: { hamstring: "hamstring", quadriceps: "quadriceps", groin: "groin", calf: "calf", ankle: "ankle", knee: "knee", hip: "hip", back: "back", shoulder: "shoulder" },
+  he: { hamstring: "ירך אחורית", quadriceps: "ירך קדמית", groin: "מפשעה", calf: "שוק", ankle: "קרסול", knee: "ברך", hip: "ירך ואגן", back: "גב", shoulder: "כתף" },
+};
+const LEVEL_NAMES: Record<"en" | "he", Record<Level, string>> = {
+  en: { beginner: "beginner", intermediate: "intermediate", advanced: "advanced" },
+  he: { beginner: "מתחילים", intermediate: "בינוני", advanced: "מתקדמים" },
+};
+
+const SECTION_NAMES: Record<"en" | "he", Partial<Record<SessionSection, string>>> = {
+  en: { warmup: "warm-up", mobility: "mobility", activation: "activation", sprint: "sprint", plyometrics: "jumps (plyometrics)", strength: "strength", power: "power", cod: "change of direction", conditioning: "conditioning", core: "core", recovery: "recovery", cooldown: "cool-down" },
+  he: { warmup: "חימום", mobility: "ניידות", activation: "אקטיבציה", sprint: "ספרינט", plyometrics: "קפיצות (פליומטריקה)", strength: "כוח", power: "עוצמה", cod: "שינוי כיוון", conditioning: "כושר", core: "ליבה", recovery: "התאוששות", cooldown: "שחרור" },
+};
+
+/** Tells the coach a planned part was left out because no library exercise fits, instead of leaving it out silently. */
+function missingLine(section: SessionSection, language: "en" | "he"): string {
+  const name = SECTION_NAMES[language][section] ?? section;
+  return language === "he"
+    ? `אין בספרייה תרגיל ${name} שמתאים לבקשה (רמה, ציוד או אזור להימנעות), ולכן החלק הזה לא נכלל.`
+    : `No ${name} exercise in the library fits this request (level, equipment or an avoided area), so that part is left out.`;
+}
+
+/** Short lines that tell the coach how the request was read: avoided areas, level, equipment rules. */
+export function understoodLines(spec: WorkoutSpec): string[] {
+  const he = spec.language === "he";
+  const names = (areas: Area[]) => areas.map((a) => AREA_NAMES[spec.language][a]).join(he ? ", " : ", ");
+  const lines: string[] = [];
+  if (spec.exclude.length) lines.push(he ? `נמנע לגמרי מ: ${names(spec.exclude)}` : `Avoiding completely: ${names(spec.exclude)}`);
+  const rehabbed = spec.avoid.filter((a) => !spec.exclude.includes(a));
+  if (rehabbed.length) lines.push(spec.focus === "rehab" ? (he ? `שיקום של: ${names(rehabbed)}` : `Rehab for: ${names(rehabbed)}`) : (he ? `בלי עומס על: ${names(rehabbed)}` : `No load on: ${names(rehabbed)}`));
+  lines.push(he ? `רמה: ${LEVEL_NAMES.he[spec.level]}` : `Level: ${LEVEL_NAMES.en[spec.level]}`);
+  if (spec.youth) lines.push(he ? `גיל ${spec.age}: רמת מתחילים, בלי מוט ובלי הרמות אולימפיות` : `Age ${spec.age}: beginner level, no barbell or Olympic lifts`);
+  if (spec.banned.length) lines.push(he ? `בלי ציוד: ${spec.banned.join(", ")}` : `No equipment: ${spec.banned.join(", ")}`);
+  if (spec.only) lines.push(spec.only.length ? (he ? `רק ציוד: ${spec.only.join(", ")}` : `Equipment only: ${spec.only.join(", ")}`) : he ? "משקל גוף בלבד" : "Bodyweight only");
+  return lines;
 }

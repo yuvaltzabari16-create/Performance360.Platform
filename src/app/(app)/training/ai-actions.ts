@@ -3,11 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { requireProfessional } from "@/lib/auth";
 import { generateWorkout, type LibraryExercise } from "@/lib/generator/generate";
+import { parseRequest } from "@/lib/generator/parse";
 import { buildPreview, type WorkoutPreview } from "@/lib/generator/preview";
 import { FIELD_KEYS, parseField, type ExercisePatch, type FieldKey } from "@/lib/builder-fields";
 import { SESSION_SECTIONS } from "@/lib/catalog";
 import { isUuid } from "@/lib/forms";
 import type { BuilderResult } from "./builder-actions";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { reportError } from "@/lib/errors";
 
 // Server actions behind the workout generator: generate a preview, then apply what the coach accepts.
 
@@ -19,8 +22,11 @@ export async function generateWorkoutPreview(input: { prompt: string; seed?: num
   const errors = t.training.builder.ai.errors;
   const prompt = String(input?.prompt ?? "").trim();
   if (prompt.length < 3) return { ok: false, error: errors.tooShort };
+  // Medical conditions stop here, with the reason, before any library work.
+  const { conditions } = parseRequest(prompt);
+  if (conditions.length) return { ok: false, error: errors.medical.replace("{c}", conditions.map((c) => errors.conditions[c]).join(", ")) };
 
-  const { data } = await supabase.from("exercises").select("id, name, category, movement_pattern, primary_muscles, equipment, difficulty").eq("archived", false).order("name").limit(1000);
+  const { data } = await fetchAll((from, to) => supabase.from("exercises").select("id, name, category, movement_pattern, primary_muscles, equipment, difficulty").eq("archived", false).order("name").order("id").range(from, to));
   const library = (data ?? []) as LibraryExercise[];
   if (library.length === 0) return { ok: false, error: errors.empty };
 
@@ -63,7 +69,7 @@ export async function applyWorkoutPreview(input: { sessionId: string; programId:
   }
   if (rows.length === 0) return { ok: false, error: t.common.notFound };
   const { error } = await supabase.from("session_exercises").insert(rows);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: reportError("(app)/training/ai-actions", error.message, t) };
   revalidatePath(`/training/${input.programId}`);
   return { ok: true };
 }
